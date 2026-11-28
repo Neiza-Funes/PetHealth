@@ -340,4 +340,12 @@
     <string name="toast_error_registro_usuario">No se pudo registrar el usuario</string>
     <string name="sesion_iniciada_usuario">%1$s · %2$s</string>
 
+
+    <!-- Avance 30: registro con Firebase Authentication + SQLite -->
+    <string name="toast_error_firebase_registro">No se pudo crear la cuenta en Firebase. Intenta nuevamente.</string>
+    <string name="error_correo_firebase_registrado">Este correo ya está registrado en Firebase.</string>
+    <string name="error_password_firebase_debil">La contraseña no cumple los requisitos de Firebase.</string>
+    <string name="error_correo_firebase_invalido">El correo no es válido para Firebase.</string>
+    <string name="error_firebase_sin_conexion">No hay conexión disponible para completar el registro.</string>
+
 </resources>
