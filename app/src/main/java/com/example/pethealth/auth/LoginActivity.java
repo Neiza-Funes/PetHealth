@@ -148,10 +148,31 @@ public class LoginActivity extends Activity {
                     }
 
                     FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
-                    if (firebaseUser == null) {
+                    if (firebaseUser == null || firebaseUser.getUid() == null
+                            || firebaseUser.getUid().trim().isEmpty()) {
                         firebaseAuth.signOut();
                         Toast.makeText(this,
                                 R.string.toast_error_firebase_login,
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    String firebaseUid = firebaseUser.getUid().trim();
+                    String firebaseUidLocal = databaseHelper.obtenerFirebaseUidUsuario(usuario.getId());
+
+                    if (firebaseUidLocal == null) {
+                        if (databaseHelper.existeFirebaseUidEnOtroUsuario(firebaseUid, usuario.getId())
+                                || !databaseHelper.actualizarFirebaseUidUsuario(usuario.getId(), firebaseUid)) {
+                            firebaseAuth.signOut();
+                            Toast.makeText(this,
+                                    R.string.error_firebase_uid_inconsistente,
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    } else if (!firebaseUidLocal.equals(firebaseUid)) {
+                        firebaseAuth.signOut();
+                        Toast.makeText(this,
+                                R.string.error_firebase_uid_inconsistente,
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }

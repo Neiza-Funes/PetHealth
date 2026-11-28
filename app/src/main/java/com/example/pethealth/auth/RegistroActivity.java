@@ -139,8 +139,20 @@ public class RegistroActivity extends Activity {
                     }
 
                     FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
+                    if (firebaseUser == null || firebaseUser.getUid() == null
+                            || firebaseUser.getUid().trim().isEmpty()) {
+                        eliminarCuentaFirebaseTrasErrorLocal(firebaseUser);
+                        return;
+                    }
+
+                    String firebaseUid = firebaseUser.getUid().trim();
                     String passwordHash = PasswordUtils.hashPassword(password);
-                    long usuarioId = databaseHelper.insertarUsuario(nombre, correo, passwordHash);
+                    long usuarioId = databaseHelper.insertarUsuario(
+                            nombre,
+                            correo,
+                            passwordHash,
+                            firebaseUid
+                    );
 
                     if (usuarioId == -1) {
                         eliminarCuentaFirebaseTrasErrorLocal(firebaseUser);

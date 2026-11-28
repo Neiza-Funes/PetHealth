@@ -25,6 +25,7 @@ public final class PetHealthContract {
         public static final String COLUMN_NOMBRE = "nombre";
         public static final String COLUMN_CORREO = "correo";
         public static final String COLUMN_PASSWORD_HASH = "password_hash";
+        public static final String COLUMN_FIREBASE_UID = "firebase_uid";
 
         private UsuarioEntry() {
         }

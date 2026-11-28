@@ -8,20 +8,22 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 31
+## Estado del Avance 32
 
-El Avance 31 incorpora el **Login mediante Firebase Authentication + SQLite**. El registro continúa creando la cuenta en Firebase Authentication y guardando también el usuario local en SQLite, mientras que el Login ahora exige que las credenciales sean válidas tanto en SQLite como en Firebase.
+El Avance 32 incorpora la **vinculación entre Firebase Authentication y SQLite mediante Firebase UID**. La base de datos local pasa de `VERSION_BD = 6` a `VERSION_BD = 7` mediante una migración segura que agrega únicamente la columna `firebase_uid` a la tabla `usuarios`, sin eliminar ni recrear información existente.
 
 El flujo actual queda así:
 
 ```text
-Registro → Firebase Authentication + SQLite
-Login → Firebase Authentication + SQLite
+Registro → Firebase Authentication + SQLite + Firebase UID
+Login → Firebase Authentication + SQLite + validación Firebase UID
 ```
 
-SQLite continúa manteniendo el `usuario_id` local utilizado para relacionar mascotas, vacunas, controles y desparasitaciones. `SessionManager` conserva la sesión local de la aplicación y Firebase mantiene su propia sesión autenticada durante el uso de PetHealth. Al cerrar sesión, ambas sesiones se cierran juntas.
+Firebase Authentication administra la identidad remota y `firebase_uid` permite relacionarla con el usuario local. El `usuario_id` de SQLite continúa siendo la clave utilizada para asociar mascotas, vacunas, controles y desparasitaciones.
 
-Todavía no existe `firebase_uid` en SQLite, Cloud Firestore ni Firebase Storage. Las mascotas, registros médicos y fotografías continúan almacenándose localmente.
+Los usuarios provenientes de versiones anteriores quedan inicialmente con `firebase_uid = NULL`. Cuando sus credenciales locales y Firebase son correctas, PetHealth vincula de forma progresiva el UID sin crear un usuario duplicado. Si ya existe un UID local diferente al UID autenticado, el Login se rechaza y no se sobrescribe el vínculo existente.
+
+Todavía no se incorpora Cloud Firestore ni Firebase Storage. Las mascotas, registros médicos y fotografías continúan almacenándose localmente.
 
 ## Objetivo
 
@@ -136,17 +138,15 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Integración Firebase del Avance 31
+## Integración Firebase del Avance 32
 
-PetHealth utiliza el proyecto Firebase definitivo `pethealth-c81a9` mediante `google-services.json`, Google Services Plugin, Firebase Android BoM y `firebase-auth`.
+PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9` mediante `google-services.json`, Google Services Plugin, Firebase Android BoM y `firebase-auth`.
 
-El registro continúa creando la cuenta remota con Firebase Authentication y guardando el usuario en SQLite con la contraseña protegida mediante `PasswordUtils`. El Login valida primero las credenciales locales y, únicamente si son correctas, autentica la misma cuenta mediante `signInWithEmailAndPassword`.
+La tabla `usuarios` ahora incorpora `firebase_uid`. En registros nuevos, el UID obtenido desde `FirebaseUser.getUid()` se guarda junto con el usuario SQLite. Durante el Login, PetHealth compara el UID autenticado con el UID local; si un usuario anterior todavía tiene el campo vacío, el vínculo se completa únicamente después de validar correctamente tanto SQLite como Firebase.
 
-Después de un Login correcto, `SessionManager` mantiene la sesión local y Firebase conserva la sesión remota. Al cerrar sesión desde PetHealth se ejecuta el cierre de ambas sesiones. Los usuarios locales antiguos que todavía no tengan una cuenta Firebase no son eliminados; simplemente no podrán completar la autenticación Firebase hasta disponer de una cuenta remota correspondiente.
+La migración se realiza de `VERSION_BD = 6` a `VERSION_BD = 7` mediante `ALTER TABLE usuarios ADD COLUMN firebase_uid TEXT`, conservando usuarios, mascotas, vacunas, controles y desparasitaciones. El identificador `usuario_id` continúa siendo la relación local principal y el Firebase UID no lo reemplaza.
 
-No se incorpora todavía `firebase_uid`, Cloud Firestore, Realtime Database ni Firebase Storage. Mascotas, vacunas, controles, desparasitaciones y fotografías continúan siendo locales.
-
-El siguiente avance previsto es el **Avance 32: vinculación de Firebase UID con SQLite mediante una migración segura de la base de datos**.
+No se incorpora todavía Cloud Firestore, Realtime Database ni Firebase Storage. El siguiente avance previsto es el **Avance 33: integración inicial de Cloud Firestore para almacenar el perfil básico del usuario**.
 
 ## Instalación
 
