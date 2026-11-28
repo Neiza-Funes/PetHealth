@@ -9,6 +9,8 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -20,6 +22,9 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class RegistroActivity extends Activity {
 
     private EditText edtNombre;
@@ -30,6 +35,7 @@ public class RegistroActivity extends Activity {
     private boolean passwordVisible = false;
     private DatabaseHelper databaseHelper;
     private FirebaseAuth firebaseAuth;
+    private FirebaseFirestore firestore;
     private Button btnCrearCuenta;
 
     @Override
@@ -43,6 +49,7 @@ public class RegistroActivity extends Activity {
 
         databaseHelper = new DatabaseHelper(this);
         firebaseAuth = FirebaseAuth.getInstance();
+        firestore = FirebaseFirestore.getInstance();
 
         edtNombre = findViewById(R.id.edtNombre);
         edtCorreo = findViewById(R.id.edtCorreoRegistro);
@@ -159,8 +166,32 @@ public class RegistroActivity extends Activity {
                         return;
                     }
 
+                    crearPerfilFirestore(firebaseUid, nombre, correo);
+                });
+    }
+
+    private void crearPerfilFirestore(String firebaseUid, String nombre, String correo) {
+        Map<String, Object> perfil = new HashMap<>();
+        perfil.put("uid", firebaseUid);
+        perfil.put("nombre", nombre);
+        perfil.put("correo", correo);
+        perfil.put("fecha_creacion", FieldValue.serverTimestamp());
+        perfil.put("ultima_actualizacion", FieldValue.serverTimestamp());
+
+        firestore.collection("usuarios")
+                .document(firebaseUid)
+                .set(perfil)
+                .addOnCompleteListener(task -> {
                     firebaseAuth.signOut();
-                    Toast.makeText(this, R.string.toast_registro_ok, Toast.LENGTH_SHORT).show();
+
+                    if (task.isSuccessful()) {
+                        Toast.makeText(this, R.string.toast_registro_ok, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this,
+                                R.string.toast_firestore_perfil_pendiente,
+                                Toast.LENGTH_LONG).show();
+                    }
+
                     finish();
                 });
     }

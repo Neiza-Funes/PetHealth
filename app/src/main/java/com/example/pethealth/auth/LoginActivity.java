@@ -10,6 +10,9 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -22,6 +25,9 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class LoginActivity extends Activity {
 
     private EditText edtCorreo;
@@ -31,6 +37,7 @@ public class LoginActivity extends Activity {
     private SessionManager sessionManager;
     private DatabaseHelper databaseHelper;
     private FirebaseAuth firebaseAuth;
+    private FirebaseFirestore firestore;
     private Button btnIniciarSesion;
 
     @Override
@@ -44,6 +51,7 @@ public class LoginActivity extends Activity {
         sessionManager = new SessionManager(this);
         databaseHelper = new DatabaseHelper(this);
         firebaseAuth = FirebaseAuth.getInstance();
+        firestore = FirebaseFirestore.getInstance();
         sessionManager.migrarSesionAntiguaSiEsNecesario(databaseHelper);
 
         if (sessionManager.haySesionActiva() && sessionManager.obtenerUsuarioId() > 0) {
@@ -177,10 +185,57 @@ public class LoginActivity extends Activity {
                         return;
                     }
 
-                    sessionManager.iniciarSesion(usuario);
-                    Toast.makeText(this, R.string.toast_login_ok, Toast.LENGTH_SHORT).show();
-                    abrirInicioYLimpiaPila();
+                    sincronizarPerfilFirestore(usuario, firebaseUid);
                 });
+    }
+
+    private void sincronizarPerfilFirestore(Usuario usuario, String firebaseUid) {
+        DocumentReference perfilRef = firestore.collection("usuarios").document(firebaseUid);
+
+        perfilRef.get().addOnCompleteListener(this, task -> {
+            if (!task.isSuccessful() || task.getResult() == null) {
+                finalizarLogin(usuario, true);
+                return;
+            }
+
+            if (task.getResult().exists()) {
+                Map<String, Object> actualizacion = new HashMap<>();
+                actualizacion.put("uid", firebaseUid);
+                actualizacion.put("nombre", usuario.getNombre());
+                actualizacion.put("correo", usuario.getCorreo());
+                actualizacion.put("ultima_actualizacion", FieldValue.serverTimestamp());
+
+                perfilRef.update(actualizacion)
+                        .addOnCompleteListener(updateTask ->
+                                finalizarLogin(usuario, !updateTask.isSuccessful()));
+                return;
+            }
+
+            Map<String, Object> perfil = new HashMap<>();
+            perfil.put("uid", firebaseUid);
+            perfil.put("nombre", usuario.getNombre());
+            perfil.put("correo", usuario.getCorreo());
+            perfil.put("fecha_creacion", FieldValue.serverTimestamp());
+            perfil.put("ultima_actualizacion", FieldValue.serverTimestamp());
+
+            perfilRef.set(perfil)
+                    .addOnCompleteListener(setTask ->
+                            finalizarLogin(usuario, !setTask.isSuccessful()));
+        });
+    }
+
+    private void finalizarLogin(Usuario usuario, boolean firestorePendiente) {
+        sessionManager.iniciarSesion(usuario);
+
+        if (firestorePendiente) {
+            Toast.makeText(this,
+                    R.string.toast_firestore_perfil_pendiente,
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, R.string.toast_login_ok, Toast.LENGTH_SHORT).show();
+        }
+
+        abrirInicioYLimpiaPila();
     }
 
     private void mostrarErrorFirebaseLogin(Exception exception) {

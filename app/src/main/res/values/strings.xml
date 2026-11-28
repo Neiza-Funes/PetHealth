@@ -360,4 +360,8 @@
     <!-- Avance 32: vinculación segura del Firebase UID con SQLite -->
     <string name="error_firebase_uid_inconsistente">No se pudo vincular esta cuenta con el usuario local.</string>
 
+
+    <!-- Avance 33: perfil básico del usuario en Cloud Firestore -->
+    <string name="toast_firestore_perfil_pendiente">La cuenta funciona correctamente. El perfil en la nube se completará cuando haya conexión.</string>
+
 </resources>

@@ -8,22 +8,29 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 32
+## Estado del Avance 33
 
-El Avance 32 incorpora la **vinculación entre Firebase Authentication y SQLite mediante Firebase UID**. La base de datos local pasa de `VERSION_BD = 6` a `VERSION_BD = 7` mediante una migración segura que agrega únicamente la columna `firebase_uid` a la tabla `usuarios`, sin eliminar ni recrear información existente.
+El Avance 33 incorpora la **integración inicial de Cloud Firestore para el perfil básico del usuario**, manteniendo SQLite como almacenamiento local principal.
 
-El flujo actual queda así:
+La arquitectura actual queda así:
 
 ```text
-Registro → Firebase Authentication + SQLite + Firebase UID
-Login → Firebase Authentication + SQLite + validación Firebase UID
+Firebase Authentication
+        ↓
+Firebase UID
+      ↙     ↘
+ SQLite     Cloud Firestore
+    ↓       usuarios/{firebase_uid}
+usuario_id
+    ↓
+mascotas / vacunas / controles / desparasitaciones
 ```
 
-Firebase Authentication administra la identidad remota y `firebase_uid` permite relacionarla con el usuario local. El `usuario_id` de SQLite continúa siendo la clave utilizada para asociar mascotas, vacunas, controles y desparasitaciones.
+El registro crea primero la cuenta en Firebase Authentication, guarda el usuario y su `firebase_uid` en SQLite y, después, crea el documento `usuarios/{firebase_uid}` en Firestore. El perfil en la nube contiene únicamente `uid`, `nombre`, `correo`, `fecha_creacion` y `ultima_actualizacion`.
 
-Los usuarios provenientes de versiones anteriores quedan inicialmente con `firebase_uid = NULL`. Cuando sus credenciales locales y Firebase son correctas, PetHealth vincula de forma progresiva el UID sin crear un usuario duplicado. Si ya existe un UID local diferente al UID autenticado, el Login se rechaza y no se sobrescribe el vínculo existente.
+Durante el Login, PetHealth mantiene la validación SQLite + Firebase Authentication + Firebase UID del Avance 32. Si el perfil Firestore todavía no existe, se crea de manera progresiva con la información local; si ya existe, se conserva `fecha_creacion` y se actualizan únicamente los datos básicos y `ultima_actualizacion`.
 
-Todavía no se incorpora Cloud Firestore ni Firebase Storage. Las mascotas, registros médicos y fotografías continúan almacenándose localmente.
+`VERSION_BD` se mantiene en 7. El `usuario_id` local continúa siendo la clave utilizada para mascotas, vacunas, controles y desparasitaciones. Estos datos, junto con las fotografías, siguen almacenándose localmente y todavía no se sincronizan con Firestore ni Firebase Storage.
 
 ## Objetivo
 
@@ -61,6 +68,7 @@ Actualmente PetHealth permite:
 - Hash de contraseñas mediante `PasswordUtils`
 - Configuración de Firebase mediante Google Services y Firebase Android BoM
 - Firebase Authentication utilizada en el registro e inicio de sesión
+- Cloud Firestore utilizado únicamente para el perfil básico del usuario
 
 ## Requisitos
 
@@ -138,15 +146,33 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Integración Firebase del Avance 32
+## Integración Firebase del Avance 33
 
-PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9` mediante `google-services.json`, Google Services Plugin, Firebase Android BoM y `firebase-auth`.
+PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9`. Firebase Authentication administra la identidad remota, mientras `firebase_uid` mantiene el vínculo entre la cuenta Firebase y el usuario de SQLite.
 
-La tabla `usuarios` ahora incorpora `firebase_uid`. En registros nuevos, el UID obtenido desde `FirebaseUser.getUid()` se guarda junto con el usuario SQLite. Durante el Login, PetHealth compara el UID autenticado con el UID local; si un usuario anterior todavía tiene el campo vacío, el vínculo se completa únicamente después de validar correctamente tanto SQLite como Firebase.
+Cloud Firestore se incorpora únicamente con la colección `usuarios`. Cada perfil utiliza como ID del documento el Firebase UID:
 
-La migración se realiza de `VERSION_BD = 6` a `VERSION_BD = 7` mediante `ALTER TABLE usuarios ADD COLUMN firebase_uid TEXT`, conservando usuarios, mascotas, vacunas, controles y desparasitaciones. El identificador `usuario_id` continúa siendo la relación local principal y el Firebase UID no lo reemplaza.
+```text
+usuarios/{firebase_uid}
+```
 
-No se incorpora todavía Cloud Firestore, Realtime Database ni Firebase Storage. El siguiente avance previsto es el **Avance 33: integración inicial de Cloud Firestore para almacenar el perfil básico del usuario**.
+El documento almacena solo:
+
+```text
+uid
+nombre
+correo
+fecha_creacion
+ultima_actualizacion
+```
+
+Los timestamps de creación y actualización utilizan `FieldValue.serverTimestamp()`. No se almacenan contraseñas, hashes, tokens, fotografías ni información médica en Firestore.
+
+Los usuarios provenientes del Avance 32 pueden completar su perfil Firestore al iniciar sesión correctamente. Si el documento ya existe, no se crea otro: se mantienen el mismo ID y `fecha_creacion`, actualizando únicamente los datos básicos y `ultima_actualizacion`.
+
+Las reglas propuestas para este avance están documentadas en `docs/firebase/firestore_rules_avance33.txt` y limitan el acceso de cada usuario autenticado a su propio documento.
+
+SQLite permanece en `VERSION_BD = 7` y continúa administrando localmente usuarios, mascotas, controles, vacunas y desparasitaciones. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 34: sincronización inicial de mascotas con Cloud Firestore**.
 
 ## Instalación
 
