@@ -348,4 +348,12 @@
     <string name="error_correo_firebase_invalido">El correo no es válido para Firebase.</string>
     <string name="error_firebase_sin_conexion">No hay conexión disponible para completar el registro.</string>
 
+
+    <!-- Avance 31: login con Firebase Authentication + SQLite -->
+    <string name="toast_error_firebase_login">No se pudo iniciar sesión con Firebase. Intenta nuevamente.</string>
+    <string name="error_firebase_login_cuenta_no_disponible">Esta cuenta local todavía no está disponible para autenticación Firebase.</string>
+    <string name="error_firebase_login_credenciales">Las credenciales no coinciden con la cuenta de Firebase.</string>
+    <string name="error_firebase_login_usuario_deshabilitado">Esta cuenta de Firebase se encuentra deshabilitada.</string>
+    <string name="error_firebase_login_sin_conexion">No hay conexión disponible para iniciar sesión.</string>
+
 </resources>

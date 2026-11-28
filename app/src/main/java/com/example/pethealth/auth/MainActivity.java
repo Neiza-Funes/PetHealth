@@ -4,6 +4,8 @@ import com.example.pethealth.InicioActivity;
 import com.example.pethealth.R;
 import com.example.pethealth.database.DatabaseHelper;
 
+import com.google.firebase.auth.FirebaseAuth;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -21,9 +23,12 @@ public class MainActivity extends Activity {
         sessionManager.migrarSesionAntiguaSiEsNecesario(databaseHelper);
 
         if (sessionManager.haySesionActiva() && sessionManager.obtenerUsuarioId() > 0) {
-            databaseHelper.close();
-            abrirInicioYLimpiaPila();
-            return;
+            if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+                databaseHelper.close();
+                abrirInicioYLimpiaPila();
+                return;
+            }
+            sessionManager.cerrarSesion();
         }
         databaseHelper.close();
 

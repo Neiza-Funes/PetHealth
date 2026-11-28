@@ -5,6 +5,12 @@ import com.example.pethealth.R;
 import com.example.pethealth.database.DatabaseHelper;
 import com.example.pethealth.model.Usuario;
 
+import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthInvalidUserException;
+import com.google.firebase.auth.FirebaseUser;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -24,6 +30,8 @@ public class LoginActivity extends Activity {
     private boolean passwordVisible = false;
     private SessionManager sessionManager;
     private DatabaseHelper databaseHelper;
+    private FirebaseAuth firebaseAuth;
+    private Button btnIniciarSesion;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,11 +43,16 @@ public class LoginActivity extends Activity {
 
         sessionManager = new SessionManager(this);
         databaseHelper = new DatabaseHelper(this);
+        firebaseAuth = FirebaseAuth.getInstance();
         sessionManager.migrarSesionAntiguaSiEsNecesario(databaseHelper);
 
         if (sessionManager.haySesionActiva() && sessionManager.obtenerUsuarioId() > 0) {
-            abrirInicioYLimpiaPila();
-            return;
+            if (firebaseAuth.getCurrentUser() != null) {
+                abrirInicioYLimpiaPila();
+                return;
+            }
+
+            sessionManager.cerrarSesion();
         }
 
         setContentView(R.layout.activity_login);
@@ -49,7 +62,7 @@ public class LoginActivity extends Activity {
         txtMostrarPassword = findViewById(R.id.txtMostrarPassword);
         TextView txtOlvidePassword = findViewById(R.id.txtOlvidePassword);
         TextView txtIrRegistro = findViewById(R.id.txtIrRegistro);
-        Button btnIniciarSesion = findViewById(R.id.btnIniciarSesion);
+        btnIniciarSesion = findViewById(R.id.btnIniciarSesion);
 
         txtMostrarPassword.setOnClickListener(v -> cambiarVisibilidadPassword());
 
@@ -115,9 +128,64 @@ public class LoginActivity extends Activity {
             return;
         }
 
-        sessionManager.iniciarSesion(usuario);
-        Toast.makeText(this, R.string.toast_login_ok, Toast.LENGTH_SHORT).show();
-        abrirInicioYLimpiaPila();
+        iniciarSesionFirebase(usuario, correo, password);
+    }
+
+    private void iniciarSesionFirebase(Usuario usuario, String correo, String password) {
+        btnIniciarSesion.setEnabled(false);
+
+        firebaseAuth.signOut();
+
+        firebaseAuth.signInWithEmailAndPassword(correo, password)
+                .addOnCompleteListener(this, task -> {
+                    btnIniciarSesion.setEnabled(true);
+
+                    if (!task.isSuccessful()) {
+                        mostrarErrorFirebaseLogin(task.getException());
+                        edtPassword.setText("");
+                        edtPassword.requestFocus();
+                        return;
+                    }
+
+                    FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
+                    if (firebaseUser == null) {
+                        firebaseAuth.signOut();
+                        Toast.makeText(this,
+                                R.string.toast_error_firebase_login,
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    sessionManager.iniciarSesion(usuario);
+                    Toast.makeText(this, R.string.toast_login_ok, Toast.LENGTH_SHORT).show();
+                    abrirInicioYLimpiaPila();
+                });
+    }
+
+    private void mostrarErrorFirebaseLogin(Exception exception) {
+        int mensaje = R.string.toast_error_firebase_login;
+
+        if (exception instanceof FirebaseNetworkException) {
+            mensaje = R.string.error_firebase_login_sin_conexion;
+        } else if (exception instanceof FirebaseAuthInvalidUserException) {
+            String codigo = ((FirebaseAuthInvalidUserException) exception).getErrorCode();
+
+            if ("ERROR_USER_DISABLED".equals(codigo)) {
+                mensaje = R.string.error_firebase_login_usuario_deshabilitado;
+            } else {
+                mensaje = R.string.error_firebase_login_cuenta_no_disponible;
+            }
+        } else if (exception instanceof FirebaseAuthInvalidCredentialsException) {
+            String codigo = ((FirebaseAuthInvalidCredentialsException) exception).getErrorCode();
+
+            if ("ERROR_INVALID_EMAIL".equals(codigo)) {
+                mensaje = R.string.error_correo_firebase_invalido;
+            } else {
+                mensaje = R.string.error_firebase_login_credenciales;
+            }
+        }
+
+        Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show();
     }
 
     private void abrirInicioYLimpiaPila() {

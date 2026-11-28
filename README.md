@@ -8,18 +8,20 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 30
+## Estado del Avance 31
 
-El Avance 30 incorpora la **primera utilización real de Firebase Authentication** en PetHealth. Firebase se utiliza únicamente para crear nuevas cuentas durante el registro, manteniendo SQLite en paralelo para conservar el usuario local y su relación con mascotas y registros de salud.
+El Avance 31 incorpora el **Login mediante Firebase Authentication + SQLite**. El registro continúa creando la cuenta en Firebase Authentication y guardando también el usuario local en SQLite, mientras que el Login ahora exige que las credenciales sean válidas tanto en SQLite como en Firebase.
 
 El flujo actual queda así:
 
 ```text
 Registro → Firebase Authentication + SQLite
-Login → SQLite
+Login → Firebase Authentication + SQLite
 ```
 
-Después de un registro correcto, PetHealth cierra la sesión temporal creada por Firebase y vuelve al Login local. Todavía no existe sincronización en la nube de mascotas, vacunas, controles, desparasitaciones ni fotografías.
+SQLite continúa manteniendo el `usuario_id` local utilizado para relacionar mascotas, vacunas, controles y desparasitaciones. `SessionManager` conserva la sesión local de la aplicación y Firebase mantiene su propia sesión autenticada durante el uso de PetHealth. Al cerrar sesión, ambas sesiones se cierran juntas.
+
+Todavía no existe `firebase_uid` en SQLite, Cloud Firestore ni Firebase Storage. Las mascotas, registros médicos y fotografías continúan almacenándose localmente.
 
 ## Objetivo
 
@@ -56,7 +58,7 @@ Actualmente PetHealth permite:
 - Cámara del dispositivo para fotografías locales
 - Hash de contraseñas mediante `PasswordUtils`
 - Configuración de Firebase mediante Google Services y Firebase Android BoM
-- Firebase Authentication utilizada en el registro de usuarios
+- Firebase Authentication utilizada en el registro e inicio de sesión
 
 ## Requisitos
 
@@ -134,15 +136,17 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Integración Firebase del Avance 30
+## Integración Firebase del Avance 31
 
 PetHealth utiliza el proyecto Firebase definitivo `pethealth-c81a9` mediante `google-services.json`, Google Services Plugin, Firebase Android BoM y `firebase-auth`.
 
-El registro crea la cuenta remota mediante Firebase Authentication y, si resulta correcto, guarda también el usuario en SQLite utilizando el hash generado por `PasswordUtils`. Si el guardado local falla, la aplicación intenta eliminar la cuenta Firebase recién creada para reducir inconsistencias.
+El registro continúa creando la cuenta remota con Firebase Authentication y guardando el usuario en SQLite con la contraseña protegida mediante `PasswordUtils`. El Login valida primero las credenciales locales y, únicamente si son correctas, autentica la misma cuenta mediante `signInWithEmailAndPassword`.
 
-El Login continúa siendo local con SQLite, `PasswordUtils` y `SessionManager`. Tampoco se incorporan Cloud Firestore, Realtime Database ni Firebase Storage. Mascotas, vacunas, controles, desparasitaciones y fotografías continúan siendo locales.
+Después de un Login correcto, `SessionManager` mantiene la sesión local y Firebase conserva la sesión remota. Al cerrar sesión desde PetHealth se ejecuta el cierre de ambas sesiones. Los usuarios locales antiguos que todavía no tengan una cuenta Firebase no son eliminados; simplemente no podrán completar la autenticación Firebase hasta disponer de una cuenta remota correspondiente.
 
-El siguiente avance previsto es el **Avance 31: Login mediante Firebase Authentication + SQLite**.
+No se incorpora todavía `firebase_uid`, Cloud Firestore, Realtime Database ni Firebase Storage. Mascotas, vacunas, controles, desparasitaciones y fotografías continúan siendo locales.
+
+El siguiente avance previsto es el **Avance 32: vinculación de Firebase UID con SQLite mediante una migración segura de la base de datos**.
 
 ## Instalación
 
