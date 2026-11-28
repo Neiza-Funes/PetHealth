@@ -8,6 +8,12 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
+## Estado del Avance 28
+
+El Avance 28 corresponde a una etapa de **revisión y estabilización previa a la integración con Firebase**. En esta versión se conserva la arquitectura local existente y se revisan autenticación, sesión, SQLite, mascotas, cámara, vacunas, controles y desparasitaciones.
+
+Firebase **todavía no está integrado** en este avance. La aplicación continúa utilizando SQLite como sistema de persistencia y la autenticación sigue siendo local.
+
 ## Objetivo
 
 El objetivo de PetHealth es crear una aplicación sencilla y fácil de utilizar que permita registrar mascotas y mantener ordenada información relacionada con sus cuidados.
@@ -40,6 +46,8 @@ Actualmente PetHealth permite:
 - RecyclerView
 - SharedPreferences
 - ExecutorService
+- Cámara del dispositivo para fotografías locales
+- Hash de contraseñas mediante `PasswordUtils`
 
 ## Requisitos
 
@@ -116,6 +124,24 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 ![Modelo Entidad-Relación](./docs/diagramas/PetHealth_MER_SQLite.png)
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
+
+## Preparación para la siguiente etapa
+
+La estructura actual queda preparada para incorporar Firebase progresivamente en avances posteriores sin reemplazar de golpe SQLite. La relación conceptual prevista es:
+
+```text
+Firebase Authentication (próximo avance)
+        ↓
+Firebase UID
+        ↓
+Usuario local SQLite
+        ↓
+Mascotas
+        ↓
+Vacunas / Controles / Desparasitaciones
+```
+
+Este esquema es solamente una planificación técnica. **PetHealth Avance 28 no contiene Firebase, Cloud Firestore ni Firebase Storage.** Las fotografías de mascotas continúan guardándose de forma local.
 
 ## Instalación
 

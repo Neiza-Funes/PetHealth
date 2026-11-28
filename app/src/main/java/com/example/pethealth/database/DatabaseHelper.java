@@ -118,8 +118,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         asegurarColumnaFotoMascota(db);
 
-        // Mantiene disponible la estructura de usuarios y la propiedad de mascotas.
-        asegurarEstructuraUsuariosYPropiedad(db);
+        // Revisa la estructura sin volver a crear datos académicos de demostración
+        // cada vez que se abre la base de datos.
+        asegurarEstructuraUsuariosYPropiedadSinCrearDemo(db);
     }
 
     private void crearTablaUsuarios(SQLiteDatabase db) {
@@ -152,13 +153,40 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    private long asegurarUsuarioPredeterminado(SQLiteDatabase db) {
-        String correo = normalizarCorreo(CORREO_USUARIO_NEI);
+    private void asegurarEstructuraUsuariosYPropiedadSinCrearDemo(SQLiteDatabase db) {
+        crearTablaUsuarios(db);
+
+        if (!existeTabla(db, MascotaEntry.TABLE_NAME)) {
+            return;
+        }
+
+        if (!existeColumna(db, MascotaEntry.TABLE_NAME, MascotaEntry.COLUMN_USUARIO_ID)) {
+            db.execSQL("ALTER TABLE " + MascotaEntry.TABLE_NAME +
+                    " ADD COLUMN " + MascotaEntry.COLUMN_USUARIO_ID + " INTEGER");
+        }
+
+        // Si el usuario académico ya existe, conserva la propiedad de registros antiguos.
+        // Si fue eliminado, no se vuelve a insertar automáticamente al abrir la aplicación.
+        long neiId = obtenerUsuarioIdPorCorreo(db, CORREO_USUARIO_NEI);
+        if (neiId > 0) {
+            ContentValues values = new ContentValues();
+            values.put(MascotaEntry.COLUMN_USUARIO_ID, neiId);
+            db.update(
+                    MascotaEntry.TABLE_NAME,
+                    values,
+                    MascotaEntry.COLUMN_USUARIO_ID + " IS NULL OR " + MascotaEntry.COLUMN_USUARIO_ID + " <= 0",
+                    null
+            );
+        }
+    }
+
+    private long obtenerUsuarioIdPorCorreo(SQLiteDatabase db, String correo) {
+        String correoNormalizado = normalizarCorreo(correo);
         Cursor cursor = db.query(
                 UsuarioEntry.TABLE_NAME,
                 new String[]{UsuarioEntry.COLUMN_ID},
                 UsuarioEntry.COLUMN_CORREO + " = ?",
-                new String[]{correo},
+                new String[]{correoNormalizado},
                 null,
                 null,
                 null,
@@ -169,8 +197,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) {
                 return cursor.getLong(cursor.getColumnIndexOrThrow(UsuarioEntry.COLUMN_ID));
             }
+            return -1L;
         } finally {
             cursor.close();
+        }
+    }
+
+    private long asegurarUsuarioPredeterminado(SQLiteDatabase db) {
+        String correo = normalizarCorreo(CORREO_USUARIO_NEI);
+        long usuarioExistenteId = obtenerUsuarioIdPorCorreo(db, correo);
+        if (usuarioExistenteId > 0) {
+            return usuarioExistenteId;
         }
 
         ContentValues values = new ContentValues();
