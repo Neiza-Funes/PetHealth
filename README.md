@@ -8,11 +8,18 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 28
+## Estado del Avance 29
 
-El Avance 28 corresponde a una etapa de **revisión y estabilización previa a la integración con Firebase**. En esta versión se conserva la arquitectura local existente y se revisan autenticación, sesión, SQLite, mascotas, cámara, vacunas, controles y desparasitaciones.
+El Avance 29 incorpora la **configuración inicial de Firebase** utilizando el proyecto definitivo de PetHealth. Se integran el archivo `google-services.json`, el complemento Google Services, Firebase Android BoM y la dependencia de Firebase Authentication.
 
-Firebase **todavía no está integrado** en este avance. La aplicación continúa utilizando SQLite como sistema de persistencia y la autenticación sigue siendo local.
+En esta etapa Firebase Authentication queda **preparada pero todavía no se utiliza para registrar ni iniciar sesión**. El comportamiento funcional se mantiene local:
+
+```text
+Registro → SQLite
+Login → SQLite
+```
+
+SQLite continúa siendo el sistema principal de persistencia y todavía no existe sincronización en la nube.
 
 ## Objetivo
 
@@ -48,6 +55,8 @@ Actualmente PetHealth permite:
 - ExecutorService
 - Cámara del dispositivo para fotografías locales
 - Hash de contraseñas mediante `PasswordUtils`
+- Configuración inicial de Firebase
+- Firebase Authentication preparada mediante Firebase Android BoM
 
 ## Requisitos
 
@@ -125,23 +134,29 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Preparación para la siguiente etapa
+## Integración Firebase del Avance 29
 
-La estructura actual queda preparada para incorporar Firebase progresivamente en avances posteriores sin reemplazar de golpe SQLite. La relación conceptual prevista es:
+PetHealth queda conectado al proyecto Firebase definitivo:
 
 ```text
-Firebase Authentication (próximo avance)
+PetHealth Android
         ↓
-Firebase UID
+google-services.json
         ↓
-Usuario local SQLite
+Google Services Plugin
         ↓
-Mascotas
+Firebase Android BoM
         ↓
-Vacunas / Controles / Desparasitaciones
+firebase-auth
+        ↓
+Proyecto Firebase pethealth-c81a9
 ```
 
-Este esquema es solamente una planificación técnica. **PetHealth Avance 28 no contiene Firebase, Cloud Firestore ni Firebase Storage.** Las fotografías de mascotas continúan guardándose de forma local.
+Este avance **no utiliza todavía Firebase Authentication de forma funcional**. Registro y Login continúan trabajando con SQLite, `PasswordUtils` y `SessionManager`.
+
+Tampoco se incorporan Cloud Firestore, Realtime Database ni Firebase Storage. Mascotas, vacunas, controles, desparasitaciones y fotografías continúan siendo locales.
+
+El siguiente avance previsto es el **Avance 30: Registro mediante Firebase Authentication + SQLite**.
 
 ## Instalación
 

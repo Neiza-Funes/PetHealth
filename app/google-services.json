@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "731758487748",
+    "project_id": "pethealth-c81a9",
+    "storage_bucket": "pethealth-c81a9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:731758487748:android:8fba86b027c77eaff24191",
+        "android_client_info": {
+          "package_name": "com.example.pethealth"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSlNmISGoa2U0t0GVeHOGkND0BszkkTcA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
