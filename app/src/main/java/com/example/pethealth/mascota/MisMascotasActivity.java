@@ -56,6 +56,7 @@ public class MisMascotasActivity extends Activity {
     private void cargarMascotasAsincrono() {
         executorService.execute(() -> {
             List<Mascota> mascotas = databaseHelper.obtenerMascotas();
+            MascotaFirestoreHelper.sincronizarMascotasLocales(this, databaseHelper, mascotas);
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;

@@ -363,5 +363,6 @@
 
     <!-- Avance 33: perfil básico del usuario en Cloud Firestore -->
     <string name="toast_firestore_perfil_pendiente">La cuenta funciona correctamente. El perfil en la nube se completará cuando haya conexión.</string>
+    <string name="toast_firestore_mascota_pendiente">La mascota quedó guardada localmente. La sincronización en la nube se completará cuando haya conexión.</string>
 
 </resources>

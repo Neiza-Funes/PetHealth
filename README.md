@@ -8,9 +8,9 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 33
+## Estado del Avance 34
 
-El Avance 33 incorpora la **integración inicial de Cloud Firestore para el perfil básico del usuario**, manteniendo SQLite como almacenamiento local principal.
+El Avance 34 incorpora la **sincronización inicial de mascotas con Cloud Firestore**, manteniendo SQLite como almacenamiento local principal.
 
 La arquitectura actual queda así:
 
@@ -21,16 +21,18 @@ Firebase UID
       ↙     ↘
  SQLite     Cloud Firestore
     ↓       usuarios/{firebase_uid}
-usuario_id
+usuario_id          ↓
+    ↓          mascotas/{mascota_id}
+mascotas
     ↓
-mascotas / vacunas / controles / desparasitaciones
+vacunas / controles / desparasitaciones
 ```
 
-El registro crea primero la cuenta en Firebase Authentication, guarda el usuario y su `firebase_uid` en SQLite y, después, crea el documento `usuarios/{firebase_uid}` en Firestore. El perfil en la nube contiene únicamente `uid`, `nombre`, `correo`, `fecha_creacion` y `ultima_actualizacion`.
+El perfil `usuarios/{firebase_uid}` incorporado en el Avance 33 se mantiene. En este avance, cada mascota local se representa también en `usuarios/{firebase_uid}/mascotas/{mascota_id}`, utilizando el mismo ID generado por SQLite para evitar duplicados.
 
-Durante el Login, PetHealth mantiene la validación SQLite + Firebase Authentication + Firebase UID del Avance 32. Si el perfil Firestore todavía no existe, se crea de manera progresiva con la información local; si ya existe, se conserva `fecha_creacion` y se actualizan únicamente los datos básicos y `ultima_actualizacion`.
+Registrar, editar y eliminar una mascota continúa modificando primero SQLite. Solo después de una operación local correcta se solicita la sincronización equivalente en Firestore. Al abrir Mis Mascotas, las mascotas locales también pueden sincronizarse progresivamente para completar documentos remotos faltantes.
 
-`VERSION_BD` se mantiene en 7. El `usuario_id` local continúa siendo la clave utilizada para mascotas, vacunas, controles y desparasitaciones. Estos datos, junto con las fotografías, siguen almacenándose localmente y todavía no se sincronizan con Firestore ni Firebase Storage.
+`VERSION_BD` se mantiene en 7 y `usuario_id` continúa siendo la relación local principal. Vacunas, controles, desparasitaciones y fotografías permanecen exclusivamente locales. `foto_path` no se envía a Firestore y todavía no se incorpora Firebase Storage.
 
 ## Objetivo
 
@@ -68,7 +70,7 @@ Actualmente PetHealth permite:
 - Hash de contraseñas mediante `PasswordUtils`
 - Configuración de Firebase mediante Google Services y Firebase Android BoM
 - Firebase Authentication utilizada en el registro e inicio de sesión
-- Cloud Firestore utilizado únicamente para el perfil básico del usuario
+- Cloud Firestore utilizado para el perfil básico del usuario y la sincronización de mascotas
 
 ## Requisitos
 
@@ -146,33 +148,29 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Integración Firebase del Avance 33
+## Integración Firebase del Avance 34
 
-PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9`. Firebase Authentication administra la identidad remota, mientras `firebase_uid` mantiene el vínculo entre la cuenta Firebase y el usuario de SQLite.
+PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9`. Firebase Authentication administra la identidad remota y `firebase_uid` mantiene el vínculo entre esa cuenta y el usuario local.
 
-Cloud Firestore se incorpora únicamente con la colección `usuarios`. Cada perfil utiliza como ID del documento el Firebase UID:
+El perfil de usuario se conserva en:
 
 ```text
 usuarios/{firebase_uid}
 ```
 
-El documento almacena solo:
+La sincronización de mascotas utiliza una subcolección identificada con el ID local de SQLite:
 
 ```text
-uid
-nombre
-correo
-fecha_creacion
-ultima_actualizacion
+usuarios/{firebase_uid}/mascotas/{mascota_id}
 ```
 
-Los timestamps de creación y actualización utilizan `FieldValue.serverTimestamp()`. No se almacenan contraseñas, hashes, tokens, fotografías ni información médica en Firestore.
+Cada documento de mascota contiene únicamente los datos básicos existentes en el modelo local: `id`, `usuario_id`, `nombre`, `especie`, `edad` y `raza`. La ruta `foto_path` y los archivos de fotografía permanecen locales.
 
-Los usuarios provenientes del Avance 32 pueden completar su perfil Firestore al iniciar sesión correctamente. Si el documento ya existe, no se crea otro: se mantienen el mismo ID y `fecha_creacion`, actualizando únicamente los datos básicos y `ultima_actualizacion`.
+SQLite sigue siendo la fuente principal para el CRUD y la interfaz. Firestore se actualiza después de una operación local correcta y Mis Mascotas realiza una sincronización progresiva de los registros locales, utilizando siempre el mismo `mascota_id` para no crear duplicados.
 
-Las reglas propuestas para este avance están documentadas en `docs/firebase/firestore_rules_avance33.txt` y limitan el acceso de cada usuario autenticado a su propio documento.
+Las reglas propuestas se encuentran en `docs/firebase/firestore_rules_avance34.txt` y restringen el acceso tanto al perfil como a las mascotas al Firebase UID autenticado.
 
-SQLite permanece en `VERSION_BD = 7` y continúa administrando localmente usuarios, mascotas, controles, vacunas y desparasitaciones. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 34: sincronización inicial de mascotas con Cloud Firestore**.
+`VERSION_BD` permanece en 7. Vacunas, controles y desparasitaciones todavía no se sincronizan. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 35: sincronización de vacunas con Cloud Firestore**.
 
 ## Instalación
 
