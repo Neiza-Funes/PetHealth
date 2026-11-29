@@ -121,6 +121,13 @@ public class RegistrarControlActivity extends Activity {
             return;
         }
 
+        com.google.android.gms.tasks.Task<Void> sincronizacionFirestore =
+                ControlFirestoreHelper.sincronizarControl(this, databaseHelper, control);
+        if (sincronizacionFirestore != null) {
+            sincronizacionFirestore.addOnFailureListener(this, exception ->
+                    Toast.makeText(this, R.string.toast_firestore_control_pendiente, Toast.LENGTH_LONG).show());
+        }
+
         Toast.makeText(this, R.string.toast_control_registrado, Toast.LENGTH_SHORT).show();
         finish();
     }

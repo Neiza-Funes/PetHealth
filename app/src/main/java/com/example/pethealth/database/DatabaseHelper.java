@@ -31,7 +31,7 @@ import java.util.Locale;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     public static final String NOMBRE_BD = "pethealth.db";
-    public static final int VERSION_BD = 6;
+    public static final int VERSION_BD = 7;
 
     public static final String NOMBRE_USUARIO_NEI = "Nei";
     public static final String CORREO_USUARIO_NEI = "nfunes@gmail.com";
@@ -110,6 +110,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (oldVersion < 6) {
             crearTablaDesparasitaciones(db);
         }
+
+        if (oldVersion < 7) {
+            asegurarColumnaFirebaseUid(db);
+        }
     }
 
     @Override
@@ -118,8 +122,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         asegurarColumnaFotoMascota(db);
 
-        // Mantiene disponible la estructura de usuarios y la propiedad de mascotas.
-        asegurarEstructuraUsuariosYPropiedad(db);
+        // Revisa la estructura sin volver a crear datos académicos de demostración
+        // cada vez que se abre la base de datos.
+        asegurarEstructuraUsuariosYPropiedadSinCrearDemo(db);
     }
 
     private void crearTablaUsuarios(SQLiteDatabase db) {
@@ -127,7 +132,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 UsuarioEntry.COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 UsuarioEntry.COLUMN_NOMBRE + " TEXT NOT NULL, " +
                 UsuarioEntry.COLUMN_CORREO + " TEXT NOT NULL UNIQUE, " +
-                UsuarioEntry.COLUMN_PASSWORD_HASH + " TEXT NOT NULL" +
+                UsuarioEntry.COLUMN_PASSWORD_HASH + " TEXT NOT NULL, " +
+                UsuarioEntry.COLUMN_FIREBASE_UID + " TEXT" +
                 ")");
     }
 
@@ -152,13 +158,40 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    private long asegurarUsuarioPredeterminado(SQLiteDatabase db) {
-        String correo = normalizarCorreo(CORREO_USUARIO_NEI);
+    private void asegurarEstructuraUsuariosYPropiedadSinCrearDemo(SQLiteDatabase db) {
+        crearTablaUsuarios(db);
+
+        if (!existeTabla(db, MascotaEntry.TABLE_NAME)) {
+            return;
+        }
+
+        if (!existeColumna(db, MascotaEntry.TABLE_NAME, MascotaEntry.COLUMN_USUARIO_ID)) {
+            db.execSQL("ALTER TABLE " + MascotaEntry.TABLE_NAME +
+                    " ADD COLUMN " + MascotaEntry.COLUMN_USUARIO_ID + " INTEGER");
+        }
+
+        // Si el usuario académico ya existe, conserva la propiedad de registros antiguos.
+        // Si fue eliminado, no se vuelve a insertar automáticamente al abrir la aplicación.
+        long neiId = obtenerUsuarioIdPorCorreo(db, CORREO_USUARIO_NEI);
+        if (neiId > 0) {
+            ContentValues values = new ContentValues();
+            values.put(MascotaEntry.COLUMN_USUARIO_ID, neiId);
+            db.update(
+                    MascotaEntry.TABLE_NAME,
+                    values,
+                    MascotaEntry.COLUMN_USUARIO_ID + " IS NULL OR " + MascotaEntry.COLUMN_USUARIO_ID + " <= 0",
+                    null
+            );
+        }
+    }
+
+    private long obtenerUsuarioIdPorCorreo(SQLiteDatabase db, String correo) {
+        String correoNormalizado = normalizarCorreo(correo);
         Cursor cursor = db.query(
                 UsuarioEntry.TABLE_NAME,
                 new String[]{UsuarioEntry.COLUMN_ID},
                 UsuarioEntry.COLUMN_CORREO + " = ?",
-                new String[]{correo},
+                new String[]{correoNormalizado},
                 null,
                 null,
                 null,
@@ -169,8 +202,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) {
                 return cursor.getLong(cursor.getColumnIndexOrThrow(UsuarioEntry.COLUMN_ID));
             }
+            return -1L;
         } finally {
             cursor.close();
+        }
+    }
+
+    private long asegurarUsuarioPredeterminado(SQLiteDatabase db) {
+        String correo = normalizarCorreo(CORREO_USUARIO_NEI);
+        long usuarioExistenteId = obtenerUsuarioIdPorCorreo(db, correo);
+        if (usuarioExistenteId > 0) {
+            return usuarioExistenteId;
         }
 
         ContentValues values = new ContentValues();
@@ -188,6 +230,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (!existeColumna(db, MascotaEntry.TABLE_NAME, MascotaEntry.COLUMN_FOTO_PATH)) {
             db.execSQL("ALTER TABLE " + MascotaEntry.TABLE_NAME +
                     " ADD COLUMN " + MascotaEntry.COLUMN_FOTO_PATH + " TEXT");
+        }
+    }
+
+    /**
+     * Agrega el UID de Firebase a usuarios sin eliminar ni recrear información existente.
+     * Los usuarios provenientes de versiones anteriores quedan con el valor NULL hasta
+     * completar correctamente su próxima autenticación con Firebase.
+     */
+    private void asegurarColumnaFirebaseUid(SQLiteDatabase db) {
+        if (!existeTabla(db, UsuarioEntry.TABLE_NAME)) {
+            crearTablaUsuarios(db);
+            return;
+        }
+
+        if (!existeColumna(db, UsuarioEntry.TABLE_NAME, UsuarioEntry.COLUMN_FIREBASE_UID)) {
+            db.execSQL("ALTER TABLE " + UsuarioEntry.TABLE_NAME +
+                    " ADD COLUMN " + UsuarioEntry.COLUMN_FIREBASE_UID + " TEXT");
         }
     }
 
@@ -421,12 +480,115 @@ public class DatabaseHelper extends SQLiteOpenHelper {
      * @return identificador insertado o -1 si SQLite rechaza la operación
      */
     public long insertarUsuario(String nombre, String correo, String passwordHash) {
+        return insertarUsuario(nombre, correo, passwordHash, null);
+    }
+
+    /**
+     * Registra un usuario local junto con el UID entregado por Firebase Authentication.
+     * El UID complementa al identificador local y no reemplaza la relación usuario_id.
+     */
+    public long insertarUsuario(String nombre, String correo, String passwordHash, String firebaseUid) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(UsuarioEntry.COLUMN_NOMBRE, nombre == null ? "" : nombre.trim());
         values.put(UsuarioEntry.COLUMN_CORREO, normalizarCorreo(correo));
         values.put(UsuarioEntry.COLUMN_PASSWORD_HASH, passwordHash == null ? "" : passwordHash);
+
+        String uidNormalizado = firebaseUid == null ? "" : firebaseUid.trim();
+        if (uidNormalizado.isEmpty()) {
+            values.putNull(UsuarioEntry.COLUMN_FIREBASE_UID);
+        } else {
+            values.put(UsuarioEntry.COLUMN_FIREBASE_UID, uidNormalizado);
+        }
+
         return db.insert(UsuarioEntry.TABLE_NAME, null, values);
+    }
+
+    /** Obtiene el UID Firebase vinculado al usuario local o null si aún no existe vínculo. */
+    public String obtenerFirebaseUidUsuario(long usuarioId) {
+        if (usuarioId <= 0) {
+            return null;
+        }
+
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query(
+                UsuarioEntry.TABLE_NAME,
+                new String[]{UsuarioEntry.COLUMN_FIREBASE_UID},
+                UsuarioEntry.COLUMN_ID + " = ?",
+                new String[]{String.valueOf(usuarioId)},
+                null,
+                null,
+                null,
+                "1"
+        );
+
+        try {
+            if (!cursor.moveToFirst()) {
+                return null;
+            }
+
+            int indiceUid = cursor.getColumnIndexOrThrow(UsuarioEntry.COLUMN_FIREBASE_UID);
+            if (cursor.isNull(indiceUid)) {
+                return null;
+            }
+
+            String uid = cursor.getString(indiceUid);
+            return uid == null || uid.trim().isEmpty() ? null : uid.trim();
+        } finally {
+            cursor.close();
+        }
+    }
+
+    /**
+     * Vincula un UID Firebase a un usuario local que ya fue autenticado correctamente.
+     */
+    public boolean actualizarFirebaseUidUsuario(long usuarioId, String firebaseUid) {
+        String uidNormalizado = firebaseUid == null ? "" : firebaseUid.trim();
+        if (usuarioId <= 0 || uidNormalizado.isEmpty()) {
+            return false;
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(UsuarioEntry.COLUMN_FIREBASE_UID, uidNormalizado);
+
+        int filas = db.update(
+                UsuarioEntry.TABLE_NAME,
+                values,
+                UsuarioEntry.COLUMN_ID + " = ? AND (" +
+                        UsuarioEntry.COLUMN_FIREBASE_UID + " IS NULL OR TRIM(" +
+                        UsuarioEntry.COLUMN_FIREBASE_UID + ") = '')",
+                new String[]{String.valueOf(usuarioId)}
+        );
+        return filas == 1;
+    }
+
+    /**
+     * Evita asociar el mismo UID de Firebase a dos usuarios locales diferentes.
+     */
+    public boolean existeFirebaseUidEnOtroUsuario(String firebaseUid, long usuarioId) {
+        String uidNormalizado = firebaseUid == null ? "" : firebaseUid.trim();
+        if (uidNormalizado.isEmpty()) {
+            return false;
+        }
+
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query(
+                UsuarioEntry.TABLE_NAME,
+                new String[]{UsuarioEntry.COLUMN_ID},
+                UsuarioEntry.COLUMN_FIREBASE_UID + " = ? AND " + UsuarioEntry.COLUMN_ID + " <> ?",
+                new String[]{uidNormalizado, String.valueOf(usuarioId)},
+                null,
+                null,
+                null,
+                "1"
+        );
+
+        try {
+            return cursor.moveToFirst();
+        } finally {
+            cursor.close();
+        }
     }
 
     public boolean existeUsuarioPorCorreo(String correo) {

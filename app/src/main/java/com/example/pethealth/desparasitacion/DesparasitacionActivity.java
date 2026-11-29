@@ -73,6 +73,8 @@ public class DesparasitacionActivity extends Activity {
     private void cargarDesparasitacionesAsincrono() {
         executorService.execute(() -> {
             List<Desparasitacion> desparasitaciones = databaseHelper.obtenerDesparasitaciones();
+            DesparasitacionFirestoreHelper.sincronizarDesparasitacionesLocales(
+                    DesparasitacionActivity.this, databaseHelper, desparasitaciones);
 
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -97,13 +99,21 @@ public class DesparasitacionActivity extends Activity {
                 .setMessage(R.string.confirmar_eliminar_desparasitacion)
                 .setNegativeButton(R.string.cancelar, null)
                 .setPositiveButton(R.string.eliminar, (dialog, which) ->
-                        eliminarDesparasitacion(desparasitacion.getId()))
+                        eliminarDesparasitacion(desparasitacion))
                 .show();
     }
 
-    private void eliminarDesparasitacion(long id) {
+    private void eliminarDesparasitacion(Desparasitacion desparasitacion) {
         executorService.execute(() -> {
-            boolean eliminada = databaseHelper.eliminarDesparasitacion(id);
+            boolean eliminada = desparasitacion != null
+                    && databaseHelper.eliminarDesparasitacion(desparasitacion.getId());
+            com.google.android.gms.tasks.Task<Void> eliminacionFirestore = eliminada
+                    ? DesparasitacionFirestoreHelper.eliminarDesparasitacion(
+                            DesparasitacionActivity.this,
+                            databaseHelper,
+                            desparasitacion.getMascotaId(),
+                            desparasitacion.getId())
+                    : null;
 
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -112,6 +122,11 @@ public class DesparasitacionActivity extends Activity {
                 if (!eliminada) {
                     Toast.makeText(this, R.string.toast_error_eliminar_desparasitacion, Toast.LENGTH_SHORT).show();
                     return;
+                }
+
+                if (eliminacionFirestore != null) {
+                    eliminacionFirestore.addOnFailureListener(this, exception ->
+                            Toast.makeText(this, R.string.toast_firestore_desparasitacion_pendiente, Toast.LENGTH_LONG).show());
                 }
 
                 Toast.makeText(this, R.string.toast_desparasitacion_eliminada, Toast.LENGTH_SHORT).show();

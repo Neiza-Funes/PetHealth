@@ -142,6 +142,7 @@ public class EditarControlActivity extends Activity {
         }
 
         Mascota mascota = mascotas.get(posicion);
+        long mascotaIdAnterior = controlActual.getMascotaId();
         boolean actualizado = databaseHelper.actualizarControl(
                 controlId,
                 mascota.getId(),
@@ -154,6 +155,29 @@ public class EditarControlActivity extends Activity {
         if (!actualizado) {
             Toast.makeText(this, R.string.toast_error_actualizar_control, Toast.LENGTH_SHORT).show();
             return;
+        }
+
+        Control controlActualizado = new Control(
+                controlId,
+                mascota.getId(),
+                tipo,
+                fecha,
+                estado,
+                observacion
+        );
+
+        com.google.android.gms.tasks.Task<Void> sincronizacionFirestore;
+        if (mascotaIdAnterior != mascota.getId()) {
+            sincronizacionFirestore = ControlFirestoreHelper.moverControl(
+                    this, databaseHelper, mascotaIdAnterior, controlActualizado);
+        } else {
+            sincronizacionFirestore = ControlFirestoreHelper.sincronizarControl(
+                    this, databaseHelper, controlActualizado);
+        }
+
+        if (sincronizacionFirestore != null) {
+            sincronizacionFirestore.addOnFailureListener(this, exception ->
+                    Toast.makeText(this, R.string.toast_firestore_control_pendiente, Toast.LENGTH_LONG).show());
         }
 
         Toast.makeText(this, R.string.toast_control_actualizado, Toast.LENGTH_SHORT).show();

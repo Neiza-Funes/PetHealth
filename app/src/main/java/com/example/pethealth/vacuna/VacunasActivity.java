@@ -61,6 +61,7 @@ public class VacunasActivity extends Activity {
     private void cargarVacunasAsincrono() {
         executorService.execute(() -> {
             List<Vacuna> vacunas = databaseHelper.obtenerVacunas();
+            VacunaFirestoreHelper.sincronizarVacunasLocales(this, databaseHelper, vacunas);
             List<VacunaVista> vacunasVista = new ArrayList<>();
 
             for (Vacuna vacuna : vacunas) {
@@ -128,13 +129,34 @@ public class VacunasActivity extends Activity {
                 .setTitle(R.string.eliminar_vacuna)
                 .setMessage(R.string.confirmar_eliminar_vacuna)
                 .setNegativeButton(R.string.cancelar, null)
-                .setPositiveButton(R.string.eliminar, (dialog, which) -> eliminarVacuna(vacuna.getId()))
+                .setPositiveButton(R.string.eliminar, (dialog, which) -> eliminarVacuna(vacuna))
                 .show();
     }
 
-    private void eliminarVacuna(long vacunaId) {
+    private void eliminarVacuna(Vacuna vacuna) {
+        if (vacuna == null) {
+            return;
+        }
+
         executorService.execute(() -> {
-            boolean eliminada = databaseHelper.eliminarVacuna(vacunaId);
+            boolean eliminada = databaseHelper.eliminarVacuna(vacuna.getId());
+            if (eliminada) {
+                com.google.android.gms.tasks.Task<Void> eliminacionFirestore =
+                        VacunaFirestoreHelper.eliminarVacuna(
+                                this,
+                                databaseHelper,
+                                vacuna.getMascotaId(),
+                                vacuna.getId()
+                        );
+                if (eliminacionFirestore != null) {
+                    eliminacionFirestore.addOnFailureListener(exception ->
+                            mainHandler.post(() -> {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    Toast.makeText(this, R.string.toast_firestore_vacuna_pendiente, Toast.LENGTH_LONG).show();
+                                }
+                            }));
+                }
+            }
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
