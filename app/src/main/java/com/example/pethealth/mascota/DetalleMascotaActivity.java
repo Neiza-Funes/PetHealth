@@ -572,6 +572,13 @@ public class DetalleMascotaActivity extends Activity {
             return;
         }
 
+        com.google.android.gms.tasks.Task<Void> eliminacionFirestore =
+                MascotaFirestoreHelper.eliminarMascota(this, databaseHelper, mascotaId);
+        if (eliminacionFirestore != null) {
+            eliminacionFirestore.addOnFailureListener(this, exception ->
+                    Toast.makeText(this, R.string.toast_firestore_mascota_pendiente, Toast.LENGTH_LONG).show());
+        }
+
         Toast.makeText(this, R.string.toast_mascota_eliminada, Toast.LENGTH_SHORT).show();
         volverAMisMascotas();
     }

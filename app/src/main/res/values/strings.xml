@@ -340,4 +340,32 @@
     <string name="toast_error_registro_usuario">No se pudo registrar el usuario</string>
     <string name="sesion_iniciada_usuario">%1$s · %2$s</string>
 
+
+    <!-- Avance 30: registro con Firebase Authentication + SQLite -->
+    <string name="toast_error_firebase_registro">No se pudo crear la cuenta en Firebase. Intenta nuevamente.</string>
+    <string name="error_correo_firebase_registrado">Este correo ya está registrado en Firebase.</string>
+    <string name="error_password_firebase_debil">La contraseña no cumple los requisitos de Firebase.</string>
+    <string name="error_correo_firebase_invalido">El correo no es válido para Firebase.</string>
+    <string name="error_firebase_sin_conexion">No hay conexión disponible para completar el registro.</string>
+
+
+    <!-- Avance 31: login con Firebase Authentication + SQLite -->
+    <string name="toast_error_firebase_login">No se pudo iniciar sesión con Firebase. Intenta nuevamente.</string>
+    <string name="error_firebase_login_cuenta_no_disponible">Esta cuenta local todavía no está disponible para autenticación Firebase.</string>
+    <string name="error_firebase_login_credenciales">Las credenciales no coinciden con la cuenta de Firebase.</string>
+    <string name="error_firebase_login_usuario_deshabilitado">Esta cuenta de Firebase se encuentra deshabilitada.</string>
+    <string name="error_firebase_login_sin_conexion">No hay conexión disponible para iniciar sesión.</string>
+
+
+    <!-- Avance 32: vinculación segura del Firebase UID con SQLite -->
+    <string name="error_firebase_uid_inconsistente">No se pudo vincular esta cuenta con el usuario local.</string>
+
+
+    <!-- Avance 33: perfil básico del usuario en Cloud Firestore -->
+    <string name="toast_firestore_perfil_pendiente">La cuenta funciona correctamente. El perfil en la nube se completará cuando haya conexión.</string>
+    <string name="toast_firestore_mascota_pendiente">La mascota quedó guardada localmente. La sincronización en la nube se completará cuando haya conexión.</string>
+    <string name="toast_firestore_vacuna_pendiente">La vacuna quedó guardada localmente. La sincronización en la nube se completará cuando haya conexión.</string>
+    <string name="toast_firestore_control_pendiente">El control quedó guardado localmente. La sincronización en la nube se completará cuando haya conexión.</string>
+    <string name="toast_firestore_desparasitacion_pendiente">La desparasitación quedó guardada localmente. La sincronización en la nube se completará cuando haya conexión.</string>
+
 </resources>

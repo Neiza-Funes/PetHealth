@@ -9,6 +9,9 @@ import com.example.pethealth.mascota.MisMascotasActivity;
 import com.example.pethealth.mascota.RegistrarMascotaActivity;
 import com.example.pethealth.vacuna.VacunasActivity;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -21,6 +24,7 @@ public class InicioActivity extends Activity {
 
     private SessionManager sessionManager;
     private DatabaseHelper databaseHelper;
+    private FirebaseAuth firebaseAuth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,9 +32,14 @@ public class InicioActivity extends Activity {
 
         sessionManager = new SessionManager(this);
         databaseHelper = new DatabaseHelper(this);
+        firebaseAuth = FirebaseAuth.getInstance();
         sessionManager.migrarSesionAntiguaSiEsNecesario(databaseHelper);
 
-        if (!sessionManager.haySesionActiva() || sessionManager.obtenerUsuarioId() <= 0) {
+        if (!sessionManager.haySesionActiva()
+                || sessionManager.obtenerUsuarioId() <= 0
+                || !sesionFirebaseCoincide()) {
+            sessionManager.cerrarSesion();
+            firebaseAuth.signOut();
             abrirLoginYLimpiaPila();
             return;
         }
@@ -76,6 +85,20 @@ public class InicioActivity extends Activity {
         btnCerrarSesion.setOnClickListener(v -> mostrarConfirmacionCerrarSesion());
     }
 
+    private boolean sesionFirebaseCoincide() {
+        FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
+        if (firebaseUser == null || firebaseUser.getUid() == null
+                || firebaseUser.getUid().trim().isEmpty()) {
+            return false;
+        }
+
+        String firebaseUidLocal = databaseHelper.obtenerFirebaseUidUsuario(
+                sessionManager.obtenerUsuarioId()
+        );
+        return firebaseUidLocal != null
+                && firebaseUser.getUid().trim().equals(firebaseUidLocal.trim());
+    }
+
     private void mostrarConfirmacionCerrarSesion() {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.cerrar_sesion)
@@ -83,6 +106,7 @@ public class InicioActivity extends Activity {
                 .setNegativeButton(R.string.cancelar, null)
                 .setPositiveButton(R.string.cerrar_sesion, (dialog, which) -> {
                     sessionManager.cerrarSesion();
+                    firebaseAuth.signOut();
                     abrirLoginYLimpiaPila();
                 })
                 .show();

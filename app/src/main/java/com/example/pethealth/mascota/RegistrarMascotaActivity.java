@@ -86,6 +86,13 @@ public class RegistrarMascotaActivity extends Activity {
             return;
         }
 
+        com.google.android.gms.tasks.Task<Void> sincronizacion =
+                MascotaFirestoreHelper.sincronizarMascota(this, databaseHelper, mascota);
+        if (sincronizacion != null) {
+            sincronizacion.addOnFailureListener(this, exception ->
+                    Toast.makeText(this, R.string.toast_firestore_mascota_pendiente, Toast.LENGTH_LONG).show());
+        }
+
         Toast.makeText(this, R.string.toast_mascota_registrada, Toast.LENGTH_SHORT).show();
 
         Intent intent = new Intent(RegistrarMascotaActivity.this, MisMascotasActivity.class);

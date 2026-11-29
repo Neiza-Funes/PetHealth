@@ -134,6 +134,14 @@ public class EditarMascotaActivity extends Activity {
             return;
         }
 
+        Mascota mascotaActualizada = databaseHelper.obtenerMascotaPorId(mascotaId);
+        com.google.android.gms.tasks.Task<Void> sincronizacion =
+                MascotaFirestoreHelper.sincronizarMascota(this, databaseHelper, mascotaActualizada);
+        if (sincronizacion != null) {
+            sincronizacion.addOnFailureListener(this, exception ->
+                    Toast.makeText(this, R.string.toast_firestore_mascota_pendiente, Toast.LENGTH_LONG).show());
+        }
+
         Toast.makeText(this, R.string.toast_mascota_actualizada, Toast.LENGTH_SHORT).show();
         finish();
     }

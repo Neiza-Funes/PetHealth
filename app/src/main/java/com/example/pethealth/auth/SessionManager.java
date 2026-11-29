@@ -69,11 +69,7 @@ public class SessionManager {
     }
 
     /**
-     * Convierte una sesión antigua del Avance 20 (que solo tenía correo) a la
-     * nueva sesión con usuario_id, sin cerrar al usuario ni perder sus datos.
-     */
-    /**
-     * Completa una sesión antigua que todavía no posee usuario_id.
+     * Completa una sesión antigua del Avance 20 que todavía no posee usuario_id.
      *
      * @param databaseHelper acceso a los usuarios almacenados en SQLite
      * @return true si la sesión queda válida; false si debe cerrarse

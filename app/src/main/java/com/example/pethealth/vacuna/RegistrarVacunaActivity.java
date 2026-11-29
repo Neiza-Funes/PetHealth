@@ -131,6 +131,13 @@ public class RegistrarVacunaActivity extends Activity {
             return;
         }
 
+        com.google.android.gms.tasks.Task<Void> sincronizacion =
+                VacunaFirestoreHelper.sincronizarVacuna(this, databaseHelper, nuevaVacuna);
+        if (sincronizacion != null) {
+            sincronizacion.addOnFailureListener(this, exception ->
+                    Toast.makeText(this, R.string.toast_firestore_vacuna_pendiente, Toast.LENGTH_LONG).show());
+        }
+
         Toast.makeText(this, R.string.toast_vacuna_registrada, Toast.LENGTH_SHORT).show();
         finish();
     }

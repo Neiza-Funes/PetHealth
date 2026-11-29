@@ -3,6 +3,15 @@ package com.example.pethealth.auth;
 import com.example.pethealth.R;
 import com.example.pethealth.database.DatabaseHelper;
 
+import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+
 import android.app.Activity;
 import android.os.Bundle;
 import android.text.method.PasswordTransformationMethod;
@@ -13,6 +22,9 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class RegistroActivity extends Activity {
 
     private EditText edtNombre;
@@ -22,6 +34,9 @@ public class RegistroActivity extends Activity {
     private TextView txtMostrarPassword;
     private boolean passwordVisible = false;
     private DatabaseHelper databaseHelper;
+    private FirebaseAuth firebaseAuth;
+    private FirebaseFirestore firestore;
+    private Button btnCrearCuenta;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,13 +48,15 @@ public class RegistroActivity extends Activity {
         setContentView(R.layout.activity_registro);
 
         databaseHelper = new DatabaseHelper(this);
+        firebaseAuth = FirebaseAuth.getInstance();
+        firestore = FirebaseFirestore.getInstance();
 
         edtNombre = findViewById(R.id.edtNombre);
         edtCorreo = findViewById(R.id.edtCorreoRegistro);
         edtPassword = findViewById(R.id.edtPasswordRegistro);
         edtConfirmarPassword = findViewById(R.id.edtConfirmarPassword);
         txtMostrarPassword = findViewById(R.id.txtMostrarPasswordRegistro);
-        Button btnCrearCuenta = findViewById(R.id.btnCrearCuenta);
+        btnCrearCuenta = findViewById(R.id.btnCrearCuenta);
         TextView txtIrLogin = findViewById(R.id.txtIrLogin);
 
         txtMostrarPassword.setOnClickListener(v -> cambiarVisibilidadPassword());
@@ -118,16 +135,96 @@ public class RegistroActivity extends Activity {
             return;
         }
 
-        String passwordHash = PasswordUtils.hashPassword(password);
-        long usuarioId = databaseHelper.insertarUsuario(nombre, correo, passwordHash);
+        btnCrearCuenta.setEnabled(false);
 
-        if (usuarioId == -1) {
+        firebaseAuth.createUserWithEmailAndPassword(correo, password)
+                .addOnCompleteListener(this, task -> {
+                    if (!task.isSuccessful()) {
+                        btnCrearCuenta.setEnabled(true);
+                        mostrarErrorFirebase(task.getException());
+                        return;
+                    }
+
+                    FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
+                    if (firebaseUser == null || firebaseUser.getUid() == null
+                            || firebaseUser.getUid().trim().isEmpty()) {
+                        eliminarCuentaFirebaseTrasErrorLocal(firebaseUser);
+                        return;
+                    }
+
+                    String firebaseUid = firebaseUser.getUid().trim();
+                    String passwordHash = PasswordUtils.hashPassword(password);
+                    long usuarioId = databaseHelper.insertarUsuario(
+                            nombre,
+                            correo,
+                            passwordHash,
+                            firebaseUid
+                    );
+
+                    if (usuarioId == -1) {
+                        eliminarCuentaFirebaseTrasErrorLocal(firebaseUser);
+                        return;
+                    }
+
+                    crearPerfilFirestore(firebaseUid, nombre, correo);
+                });
+    }
+
+    private void crearPerfilFirestore(String firebaseUid, String nombre, String correo) {
+        Map<String, Object> perfil = new HashMap<>();
+        perfil.put("uid", firebaseUid);
+        perfil.put("nombre", nombre);
+        perfil.put("correo", correo);
+        perfil.put("fecha_creacion", FieldValue.serverTimestamp());
+        perfil.put("ultima_actualizacion", FieldValue.serverTimestamp());
+
+        firestore.collection("usuarios")
+                .document(firebaseUid)
+                .set(perfil)
+                .addOnCompleteListener(task -> {
+                    firebaseAuth.signOut();
+
+                    if (task.isSuccessful()) {
+                        Toast.makeText(this, R.string.toast_registro_ok, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this,
+                                R.string.toast_firestore_perfil_pendiente,
+                                Toast.LENGTH_LONG).show();
+                    }
+
+                    finish();
+                });
+    }
+
+    private void mostrarErrorFirebase(Exception exception) {
+        int mensaje = R.string.toast_error_firebase_registro;
+
+        if (exception instanceof FirebaseAuthUserCollisionException) {
+            mensaje = R.string.error_correo_firebase_registrado;
+        } else if (exception instanceof FirebaseAuthWeakPasswordException) {
+            mensaje = R.string.error_password_firebase_debil;
+        } else if (exception instanceof FirebaseAuthInvalidCredentialsException) {
+            mensaje = R.string.error_correo_firebase_invalido;
+        } else if (exception instanceof FirebaseNetworkException) {
+            mensaje = R.string.error_firebase_sin_conexion;
+        }
+
+        Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show();
+    }
+
+    private void eliminarCuentaFirebaseTrasErrorLocal(FirebaseUser firebaseUser) {
+        if (firebaseUser == null) {
+            firebaseAuth.signOut();
+            btnCrearCuenta.setEnabled(true);
             Toast.makeText(this, R.string.toast_error_registro_usuario, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        Toast.makeText(this, R.string.toast_registro_ok, Toast.LENGTH_SHORT).show();
-        finish();
+        firebaseUser.delete().addOnCompleteListener(deleteTask -> {
+            firebaseAuth.signOut();
+            btnCrearCuenta.setEnabled(true);
+            Toast.makeText(this, R.string.toast_error_registro_usuario, Toast.LENGTH_SHORT).show();
+        });
     }
 
     @Override

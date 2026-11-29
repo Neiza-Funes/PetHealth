@@ -1,195 +1,312 @@
-# PetHealth - Aplicación Móvil de Gestión de Salud Animal
+# PetHealth
 
-> PetHealth es una aplicación Android desarrollada para apoyar el registro y seguimiento de información relacionada con la salud y cuidado de las mascotas, permitiendo mantener sus datos organizados de forma local dentro del dispositivo.
+## 1. Nombre del proyecto
 
-## Ficha Técnica del Proyecto
+**PetHealth** es una aplicación Android académica para organizar información básica de salud y cuidado de mascotas.
 
-- **Nombre de la aplicación:** PetHealth
-- **Asignatura:** Programación Android (IEI-093)
-- **Institución:** Santo Tomás
-- **Estudiante:** Neiza Jazmín Funes Bautista
-- **Lenguaje:** Java 17
-- **Interfaz:** XML
-- **minSdk:** 29
-- **compileSdk:** 35
-- **targetSdk:** 35
-- **Persistencia:** SQLite mediante `SQLiteOpenHelper`
-- **Construcción:** Gradle Groovy
+## 2. Descripción
 
-## Propósito y Problema que Resuelve
+La aplicación permite que cada usuario mantenga sus mascotas y registros de vacunas, controles médicos y desparasitaciones. El proyecto combina SQLite para el almacenamiento local principal con Firebase Authentication para la identidad remota y Cloud Firestore como sincronización complementaria.
 
-Muchas veces la información relacionada con las mascotas, como vacunas, controles médicos o desparasitaciones, se encuentra separada o puede ser difícil de recordar con el tiempo.
+## 3. Objetivo
 
-PetHealth busca facilitar este proceso permitiendo mantener en un solo lugar los datos principales de cada mascota y sus registros de cuidado.
+El objetivo es facilitar el registro y consulta de información relevante de las mascotas mediante una aplicación sencilla, manteniendo los datos asociados al usuario que tiene la sesión iniciada y conservando funcionamiento local mediante SQLite.
 
-La aplicación permite que cada usuario mantenga sus propias mascotas registradas y pueda consultar información relacionada con sus controles, vacunas y desparasitaciones.
+## 4. Estado final
 
-## Funcionalidades Principales
+**Estado Final - Avance 39**
 
-Actualmente PetHealth cuenta con las siguientes funcionalidades:
+PetHealth se encuentra en su versión final académica. El Avance 38 realizó la estabilización técnica y el Avance 39 completa la documentación, validación estática, reglas Firestore definitivas y preparación de entrega.
 
-- Registro de usuarios.
-- Inicio de sesión.
-- Manejo de sesión del usuario.
-- Registro de mascotas.
-- Listado de mascotas asociadas al usuario.
-- Visualización del detalle de una mascota.
-- Edición de información de mascotas.
-- Fotografía de mascota utilizando la cámara.
-- Registro y visualización de controles médicos.
-- Edición de controles.
-- Registro y visualización de vacunas.
-- Edición de vacunas.
-- Registro de desparasitaciones.
-- Listado de desparasitaciones por mascota.
-- Eliminación de registros de desparasitación.
-- Almacenamiento local mediante SQLite.
-- Separación de información según el usuario y la mascota seleccionada.
-
-## Stack Tecnológico y Estructura
-
-PetHealth fue desarrollada de forma nativa para Android utilizando herramientas vistas durante la asignatura.
-
-Las principales tecnologías utilizadas son:
-
-- **Android Studio** como entorno de desarrollo.
-- **Java 17** para la lógica de la aplicación.
-- **XML** para la construcción de las interfaces.
-- **Gradle Groovy** para la configuración del proyecto.
-- **SQLite** para el almacenamiento local.
-- **SQLiteOpenHelper** para la creación y administración de la base de datos.
-- **RecyclerView** para mostrar listados dinámicos.
-- **SharedPreferences** para mantener información básica de la sesión.
-- **ExecutorService** para ejecutar algunas operaciones de base de datos fuera del hilo principal.
-
-El proyecto también utiliza una clase `PetHealthContract` para mantener organizados los nombres de tablas y columnas utilizados por SQLite.
-
-## Modelo de Persistencia SQLite
-
-PetHealth utiliza una base de datos SQLite local para almacenar la información de usuarios, mascotas y sus distintos registros.
-
-La estructura utilizada se puede representar de forma simple de la siguiente manera:
+La base SQLite permanece en:
 
 ```text
-PetHealthContract → DatabaseHelper → SQLite
+VERSION_BD = 7
 ```
 
-`PetHealthContract` mantiene centralizados los nombres de las tablas y columnas, mientras que `DatabaseHelper` se encarga de crear la base de datos y realizar las operaciones necesarias.
+No se agregan nuevas tablas, pantallas ni funcionalidades en este avance.
 
-Actualmente la base de datos posee las siguientes tablas:
+## 5. Funcionalidades
 
-- `usuarios`
-- `mascotas`
-- `controles`
-- `vacunas`
-- `desparasitaciones`
+### Usuarios
 
-Los registros se relacionan utilizando identificadores como:
-
-- `usuario_id`
-- `mascota_id`
-
-De esta forma, las mascotas pueden asociarse al usuario que mantiene la sesión iniciada y los controles, vacunas y desparasitaciones pueden relacionarse con la mascota correspondiente.
-
-## Seguridad y Buenas Prácticas
-
-Dentro del alcance académico del proyecto se incorporaron algunas buenas prácticas para mejorar el manejo de los datos.
-
-Entre ellas se encuentran:
-
-- Consultas SQLite parametrizadas.
-- Uso de `selectionArgs`.
-- Uso de `ContentValues` para inserciones y actualizaciones.
-- Cierre correcto de objetos `Cursor`.
-- Almacenamiento de contraseñas mediante hash.
-- Uso de `SessionManager` para mantener los datos mínimos necesarios de la sesión.
-- `FLAG_SECURE` en las pantallas de Login y Registro.
-- `android:allowBackup="false"`.
-- Activities internas configuradas con `android:exported="false"` cuando corresponde.
-
-Estas medidas buscan mantener una estructura más segura y ordenada dentro del nivel trabajado durante el desarrollo de la aplicación.
-
-## ⚙️ Procesamiento en Segundo Plano
-
-Algunas operaciones relacionadas con SQLite utilizan `ExecutorService`.
-
-Esto permite realizar consultas o escrituras de base de datos fuera del hilo principal de Android y luego actualizar la interfaz cuando corresponde.
-
-El objetivo es evitar que ciertas operaciones puedan afectar la fluidez de la aplicación mientras se consultan o guardan datos.
-
-## Organización del Proyecto
-
-A medida que PetHealth fue creciendo, las clases se organizaron por paquetes para facilitar su lectura y mantenimiento.
-
-```text
-com.example.pethealth
-├── adapter/
-├── auth/
-├── control/
-├── database/
-├── desparasitacion/
-├── mascota/
-├── model/
-├── vacuna/
-└── InicioActivity
-```
-
-La organización principal corresponde a:
-
-- `adapter/`: clases utilizadas por los RecyclerView.
-- `auth/`: Login, Registro, sesión y utilidades relacionadas.
-- `control/`: gestión de controles médicos.
-- `database/`: clases relacionadas con SQLite.
-- `desparasitacion/`: registro y visualización de desparasitaciones.
-- `mascota/`: registro, listado, detalle y edición de mascotas.
-- `model/`: clases que representan los datos utilizados por la aplicación.
-- `vacuna/`: registro, listado y edición de vacunas.
-- `InicioActivity`: pantalla principal desde donde se accede a los distintos módulos.
-
-## Capturas de Pantalla
-
-En esta sección se pueden incorporar posteriormente capturas reales de las principales pantallas de PetHealth, por ejemplo:
-
+- Registro.
 - Login.
-- Inicio.
-- Mis Mascotas.
-- Detalle de mascota.
-- Vacunas.
-- Controles médicos.
-- Desparasitación.
+- Logout.
+- Firebase Authentication con Email/Password.
+- Vinculación mediante Firebase UID.
+- Perfil básico en Cloud Firestore.
 
-Las capturas pueden agregarse cuando se tengan disponibles las imágenes definitivas del proyecto.
+### Mascotas
 
-## Diagramas
+- Registrar.
+- Listar.
+- Ver detalle.
+- Editar.
+- Eliminar.
+- Fotografía local.
+- Sincronización con Firestore.
 
-### Diagrama de Navegación
+### Vacunas
 
-El siguiente diagrama representa de forma general la navegación entre las principales pantallas de PetHealth.
+- Registrar.
+- Listar.
+- Editar.
+- Eliminar.
+- Cambio de mascota durante la edición.
+- Sincronización progresiva con Firestore.
+
+### Controles médicos
+
+- Registrar.
+- Listar.
+- Editar.
+- Eliminar.
+- Consultar próximos controles.
+- Cambio de mascota durante la edición.
+- Sincronización progresiva con Firestore.
+
+### Desparasitaciones
+
+- Registrar.
+- Listar.
+- Eliminar.
+- Sincronización progresiva con Firestore.
+
+PetHealth no incorpora edición de desparasitaciones en esta versión.
+
+## 6. Tecnologías
+
+- Java 17.
+- XML.
+- Android Studio.
+- Gradle Groovy.
+- AGP 8.7.3.
+- minSdk 29.
+- compileSdk 35.
+- targetSdk 35.
+- SQLite / SQLiteOpenHelper.
+- RecyclerView.
+- SharedPreferences mediante `SessionManager`.
+- ExecutorService.
+- Cámara para fotografías locales.
+- Google Services 4.6.0.
+- Firebase Android BoM 35.2.0.
+- Firebase Authentication.
+- Cloud Firestore.
+
+No se utilizan Firebase Storage ni Realtime Database.
+
+## 7. Arquitectura
+
+PetHealth mantiene una arquitectura híbrida sencilla:
+
+```text
+Firebase Authentication
+        ↓
+Firebase UID
+      ↙     ↘
+ SQLite     Cloud Firestore
+    ↓       usuarios/{uid}
+usuario_id       ↓
+    ↓       mascotas/{mascota_id}
+mascotas         ├── vacunas/{vacuna_id}
+├── vacunas      ├── controles/{control_id}
+├── controles    └── desparasitaciones/{desparasitacion_id}
+└── desparasitaciones
+```
+
+SQLite continúa siendo la fuente local principal. Firestore complementa la información mediante sincronización remota y utiliza los mismos IDs generados localmente.
+
+## 8. SQLite
+
+La base local utiliza las tablas:
+
+```text
+usuarios
+mascotas
+vacunas
+controles
+desparasitaciones
+```
+
+Las relaciones locales se basan en `usuario_id` y `mascota_id`. Firebase UID no reemplaza estas relaciones, sino que vincula la cuenta remota con el usuario local.
+
+La versión final mantiene `VERSION_BD = 7` sin migraciones nuevas en el Avance 39.
+
+## 9. Firebase Authentication
+
+El registro crea la cuenta mediante Firebase Authentication y vincula el Firebase UID con el usuario SQLite. El inicio de sesión valida las credenciales locales y Firebase antes de establecer `SessionManager`.
+
+El cierre de sesión combina:
+
+```text
+SessionManager.cerrarSesion()
++
+FirebaseAuth.signOut()
+```
+
+El método de autenticación utilizado es **Email/Password**.
+
+## 10. Firebase UID
+
+El campo local `usuarios.firebase_uid` mantiene la relación entre Firebase Authentication y SQLite:
+
+```text
+FirebaseAuth.currentUser.uid
+        ↕
+usuarios.firebase_uid
+        ↓
+usuarios.id
+        ↓
+mascotas.usuario_id
+```
+
+Las entradas principales de la aplicación comprueban que la sesión local y Firebase correspondan al mismo UID antes de continuar.
+
+## 11. Cloud Firestore
+
+Firestore se utiliza para sincronizar:
+
+- perfil básico del usuario;
+- mascotas;
+- vacunas;
+- controles médicos;
+- desparasitaciones.
+
+Si una operación local es correcta y la sincronización remota falla, el dato SQLite se conserva. La aplicación continúa utilizando SQLite para mostrar la información local.
+
+## 12. Estructura Firestore
+
+```text
+usuarios/{firebase_uid}
+└── mascotas/{mascota_id}
+    ├── vacunas/{vacuna_id}
+    ├── controles/{control_id}
+    └── desparasitaciones/{desparasitacion_id}
+```
+
+Los IDs de documentos provienen de SQLite. Los helpers no utilizan IDs aleatorios para estas entidades.
+
+Al eliminar una mascota se eliminan primero sus subcolecciones conocidas de vacunas, controles y desparasitaciones antes de eliminar el documento de la mascota.
+
+## 13. Seguridad
+
+Dentro del alcance académico se mantienen:
+
+- hash de contraseñas mediante `PasswordUtils`;
+- consultas SQLite parametrizadas;
+- `ContentValues` y `selectionArgs`;
+- sesión mediante `SessionManager`;
+- validación de Firebase UID;
+- `FLAG_SECURE` en Login y Registro;
+- `android:allowBackup="false"`;
+- `MainActivity` como única Activity exportada;
+- Activities internas con `exported="false"`;
+- reglas Firestore limitadas al UID autenticado.
+
+No se almacenan contraseñas ni tokens en Firestore.
+
+## 14. Fotografías locales
+
+Las fotografías de mascotas permanecen exclusivamente locales mediante:
+
+```text
+foto_path
+```
+
+No se implementa Firebase Storage ni sincronización de fotografías.
+
+## 15. Organización del proyecto
+
+```text
+auth/              Login, registro, contraseña y sesión
+adapter/           Adapters de listados
+database/          PetHealthContract y DatabaseHelper
+model/             Modelos de datos
+mascota/           Gestión de mascotas y sincronización
+vacuna/            Gestión de vacunas y sincronización
+control/           Gestión de controles y sincronización
+desparasitacion/   Gestión de desparasitaciones y sincronización
+```
+
+Los accesos Firestore permanecen separados de `DatabaseHelper` mediante helpers específicos.
+
+## 16. Diagramas
+
+### Navegación
 
 ![Diagrama de Navegación](./docs/diagramas/PetHealth_Diagrama_Navegacion.png)
 
-### Modelo Entidad-Relación
-
-El modelo muestra la estructura utilizada para representar la información almacenada mediante SQLite.
+### Modelo Entidad-Relación SQLite
 
 ![Modelo Entidad-Relación](./docs/diagramas/PetHealth_MER_SQLite.png)
 
-## Instalación y Ejecución
+El MER representa la estructura local SQLite. Firestore se documenta de forma separada porque funciona como sincronización complementaria.
 
-Para ejecutar PetHealth:
+## 17. Configuración Firebase
 
-1. Clonar o descargar el repositorio.
-2. Abrir el proyecto utilizando Android Studio.
-3. Esperar que finalice la sincronización de Gradle.
-4. Seleccionar un emulador o dispositivo Android compatible.
-5. Ejecutar la aplicación desde Android Studio.
+Proyecto definitivo:
 
-El proyecto requiere como mínimo Android API 29.
+```text
+project_id: pethealth-c81a9
+package_name: com.example.pethealth
+```
 
-##  Autora
+El archivo `app/google-services.json` debe permanecer dentro del módulo `app`.
 
-**Neiza Jazmín Funes Bautista**
+La guía final se encuentra en:
 
-Proyecto desarrollado como parte de la asignatura **Programación Android (IEI-093)** de Santo Tomás.
+```text
+docs/firebase/FIREBASE_CONFIGURACION_FINAL.md
+```
 
-PetHealth fue desarrollado de manera progresiva durante la asignatura, incorporando funcionalidades relacionadas con persistencia local, manejo de sesiones, RecyclerView, cámara, seguridad básica y organización del código.
+## 18. Firestore Rules
+
+Las reglas definitivas propuestas están en:
+
+```text
+docs/firebase/firestore_rules_final.txt
+```
+
+Restringen el acceso bajo `usuarios/{userId}` al Firebase UID autenticado. Su publicación debe realizarse manualmente desde Firebase Console.
+
+También se conservan las reglas históricas de los Avances 33 al 37 para documentar el desarrollo progresivo.
+
+## 19. Instalación
+
+1. Extraer `PetHealth_Avance39.zip`.
+2. Abrir la carpeta `PetHealth_Avance39` en Android Studio.
+3. Confirmar acceso a Internet para descargar Gradle y dependencias la primera vez.
+4. Ejecutar Gradle Sync.
+5. Confirmar que `app/google-services.json` corresponde a `pethealth-c81a9` y `com.example.pethealth`.
+6. En Firebase Console, habilitar Authentication con Email/Password y verificar Cloud Firestore.
+7. Revisar y publicar manualmente las reglas finales si corresponde.
+8. Compilar y ejecutar en un emulador o dispositivo Android compatible.
+
+## 20. Validación
+
+El proyecto incluye:
+
+```text
+docs/AUDITORIA_AVANCE38.md
+docs/CHECKLIST_FINAL.md
+docs/VALIDACION_FINAL_AVANCE39.md
+```
+
+La documentación diferencia entre validaciones realizadas estáticamente y pruebas que requieren Android Studio, un dispositivo/emulador o Firebase Console.
+
+## 21. Limitaciones
+
+- Las fotografías son locales y no se sincronizan entre dispositivos.
+- No se utiliza Firebase Storage.
+- No se utiliza Realtime Database.
+- No existe edición de desparasitaciones en la versión actual.
+- Las reglas Firestore deben publicarse manualmente.
+- Las pruebas reales de compilación y Firebase dependen de disponer de Internet y del proyecto Firebase correctamente configurado.
+
+## 22. Autora
+
+**Neiza Funes**
+
+Proyecto académico desarrollado para la asignatura de Programación Android.
