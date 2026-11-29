@@ -153,6 +153,7 @@ public class EditarVacunaActivity extends Activity {
         }
 
         Mascota mascota = mascotas.get(posicion);
+        long mascotaIdAnterior = vacunaActual.getMascotaId();
         boolean actualizada = databaseHelper.actualizarVacuna(
                 vacunaId,
                 mascota.getId(),
@@ -166,6 +167,36 @@ public class EditarVacunaActivity extends Activity {
             return;
         }
 
+        Vacuna vacunaActualizada = new Vacuna(
+                vacunaId,
+                mascota.getId(),
+                nombre,
+                fecha,
+                estado
+        );
+
+        com.google.android.gms.tasks.Task<Void> sincronizacion;
+        if (mascotaIdAnterior != mascota.getId()) {
+            sincronizacion = VacunaFirestoreHelper.moverVacuna(
+                    this,
+                    databaseHelper,
+                    mascotaIdAnterior,
+                    vacunaActualizada
+            );
+        } else {
+            sincronizacion = VacunaFirestoreHelper.sincronizarVacuna(
+                    this,
+                    databaseHelper,
+                    vacunaActualizada
+            );
+        }
+
+        if (sincronizacion != null) {
+            sincronizacion.addOnFailureListener(this, exception ->
+                    Toast.makeText(this, R.string.toast_firestore_vacuna_pendiente, Toast.LENGTH_LONG).show());
+        }
+
+        vacunaActual = vacunaActualizada;
         Toast.makeText(this, R.string.toast_vacuna_actualizada, Toast.LENGTH_SHORT).show();
         finish();
     }

@@ -5,13 +5,17 @@ import com.example.pethealth.database.DatabaseHelper;
 import com.example.pethealth.model.Mascota;
 
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.QuerySnapshot;
 
 import android.content.Context;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +91,10 @@ public final class MascotaFirestoreHelper {
         }
     }
 
-    /** Elimina únicamente el documento Firestore de la mascota indicada. */
+    /**
+     * Elimina las vacunas remotas de la mascota y luego su documento Firestore.
+     * Firestore no elimina subcolecciones automáticamente al borrar el documento padre.
+     */
     public static Task<Void> eliminarMascota(
             Context context,
             DatabaseHelper databaseHelper,
@@ -98,7 +105,36 @@ public final class MascotaFirestoreHelper {
             return null;
         }
 
-        return referenciaMascota(sesion.firebaseUid, mascotaId).delete();
+        DocumentReference mascotaRef = referenciaMascota(sesion.firebaseUid, mascotaId);
+        return mascotaRef.collection("vacunas").get()
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) {
+                        Exception exception = task.getException();
+                        if (exception != null) {
+                            throw exception;
+                        }
+                        throw new IllegalStateException("No fue posible consultar las vacunas remotas.");
+                    }
+
+                    QuerySnapshot snapshot = task.getResult();
+                    List<Task<?>> eliminaciones = new ArrayList<>();
+                    if (snapshot != null) {
+                        for (QueryDocumentSnapshot documento : snapshot) {
+                            eliminaciones.add(documento.getReference().delete());
+                        }
+                    }
+                    return Tasks.whenAll(eliminaciones);
+                })
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) {
+                        Exception exception = task.getException();
+                        if (exception != null) {
+                            throw exception;
+                        }
+                        throw new IllegalStateException("No fue posible eliminar las vacunas remotas.");
+                    }
+                    return mascotaRef.delete();
+                });
     }
 
     private static DocumentReference referenciaMascota(String firebaseUid, long mascotaId) {

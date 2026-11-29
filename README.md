@@ -8,9 +8,9 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 34
+## Estado del Avance 35
 
-El Avance 34 incorpora la **sincronización inicial de mascotas con Cloud Firestore**, manteniendo SQLite como almacenamiento local principal.
+El Avance 35 incorpora la **sincronización de vacunas con Cloud Firestore**, manteniendo SQLite como almacenamiento local principal.
 
 La arquitectura actual queda así:
 
@@ -18,21 +18,20 @@ La arquitectura actual queda así:
 Firebase Authentication
         ↓
 Firebase UID
-      ↙     ↘
- SQLite     Cloud Firestore
-    ↓       usuarios/{firebase_uid}
-usuario_id          ↓
-    ↓          mascotas/{mascota_id}
-mascotas
-    ↓
-vacunas / controles / desparasitaciones
+        ↓
+Cloud Firestore
+usuarios/{firebase_uid}
+        ↓
+mascotas/{mascota_id}
+        ↓
+vacunas/{vacuna_id}
 ```
 
-El perfil `usuarios/{firebase_uid}` incorporado en el Avance 33 se mantiene. En este avance, cada mascota local se representa también en `usuarios/{firebase_uid}/mascotas/{mascota_id}`, utilizando el mismo ID generado por SQLite para evitar duplicados.
+En paralelo, SQLite conserva la estructura local `usuarios → mascotas → vacunas`. Cada vacuna utiliza el mismo `vacuna_id` generado por SQLite como ID de documento Firestore, evitando IDs aleatorios y duplicados.
 
-Registrar, editar y eliminar una mascota continúa modificando primero SQLite. Solo después de una operación local correcta se solicita la sincronización equivalente en Firestore. Al abrir Mis Mascotas, las mascotas locales también pueden sincronizarse progresivamente para completar documentos remotos faltantes.
+Registrar, editar y eliminar una vacuna continúa modificando primero SQLite. Solo después de una operación local correcta se solicita la operación equivalente en Firestore. Si una vacuna cambia de mascota durante la edición, el documento remoto se mueve desde la ruta anterior hacia la nueva manteniendo el mismo ID. Vacunas creadas en avances anteriores pueden sincronizarse progresivamente al abrir el listado.
 
-`VERSION_BD` se mantiene en 7 y `usuario_id` continúa siendo la relación local principal. Vacunas, controles, desparasitaciones y fotografías permanecen exclusivamente locales. `foto_path` no se envía a Firestore y todavía no se incorpora Firebase Storage.
+`VERSION_BD` permanece en 7. Los controles médicos, desparasitaciones y fotografías continúan exclusivamente locales. No se incorpora Firebase Storage ni Realtime Database.
 
 ## Objetivo
 
@@ -70,7 +69,7 @@ Actualmente PetHealth permite:
 - Hash de contraseñas mediante `PasswordUtils`
 - Configuración de Firebase mediante Google Services y Firebase Android BoM
 - Firebase Authentication utilizada en el registro e inicio de sesión
-- Cloud Firestore utilizado para el perfil básico del usuario y la sincronización de mascotas
+- Cloud Firestore utilizado para el perfil básico del usuario, mascotas y vacunas
 
 ## Requisitos
 
@@ -148,29 +147,30 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Integración Firebase del Avance 34
+## Integración Firebase del Avance 35
 
 PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9`. Firebase Authentication administra la identidad remota y `firebase_uid` mantiene el vínculo entre esa cuenta y el usuario local.
 
-El perfil de usuario se conserva en:
+El perfil de usuario y las mascotas se mantienen en:
 
 ```text
 usuarios/{firebase_uid}
-```
-
-La sincronización de mascotas utiliza una subcolección identificada con el ID local de SQLite:
-
-```text
 usuarios/{firebase_uid}/mascotas/{mascota_id}
 ```
 
-Cada documento de mascota contiene únicamente los datos básicos existentes en el modelo local: `id`, `usuario_id`, `nombre`, `especie`, `edad` y `raza`. La ruta `foto_path` y los archivos de fotografía permanecen locales.
+El Avance 35 agrega las vacunas bajo cada mascota:
 
-SQLite sigue siendo la fuente principal para el CRUD y la interfaz. Firestore se actualiza después de una operación local correcta y Mis Mascotas realiza una sincronización progresiva de los registros locales, utilizando siempre el mismo `mascota_id` para no crear duplicados.
+```text
+usuarios/{firebase_uid}/mascotas/{mascota_id}/vacunas/{vacuna_id}
+```
 
-Las reglas propuestas se encuentran en `docs/firebase/firestore_rules_avance34.txt` y restringen el acceso tanto al perfil como a las mascotas al Firebase UID autenticado.
+Cada vacuna utiliza su ID SQLite como ID del documento y sincroniza únicamente `id`, `mascota_id`, `nombre`, `fecha`, `estado` y `ultima_actualizacion`. SQLite sigue siendo la fuente principal para CRUD e interfaz. La sincronización remota se solicita después de una operación local correcta y el listado de vacunas permite completar progresivamente documentos faltantes.
 
-`VERSION_BD` permanece en 7. Vacunas, controles y desparasitaciones todavía no se sincronizan. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 35: sincronización de vacunas con Cloud Firestore**.
+Si una vacuna cambia de mascota, Firestore elimina la ruta anterior y escribe la nueva mediante un batch. Al eliminar una mascota, el helper de mascotas elimina primero sus documentos de vacunas para evitar subcolecciones remotas huérfanas antes de borrar el documento de la mascota.
+
+Las reglas propuestas se encuentran en `docs/firebase/firestore_rules_avance35.txt` y restringen el acceso al perfil, mascotas y vacunas al Firebase UID autenticado.
+
+`VERSION_BD` permanece en 7. Controles, desparasitaciones y fotografías todavía no se sincronizan. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 36: sincronización de controles médicos con Cloud Firestore**.
 
 ## Instalación
 
