@@ -117,6 +117,11 @@ public class RegistrarDesparasitacionActivity extends Activity {
             );
 
             long id = databaseHelper.insertarDesparasitacion(desparasitacion);
+            com.google.android.gms.tasks.Task<Void> sincronizacionFirestore = id != -1
+                    ? DesparasitacionFirestoreHelper.sincronizarDesparasitacion(
+                            RegistrarDesparasitacionActivity.this, databaseHelper, desparasitacion)
+                    : null;
+
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
@@ -125,6 +130,11 @@ public class RegistrarDesparasitacionActivity extends Activity {
                 if (id == -1) {
                     Toast.makeText(this, R.string.toast_error_registrar_desparasitacion, Toast.LENGTH_SHORT).show();
                     return;
+                }
+
+                if (sincronizacionFirestore != null) {
+                    sincronizacionFirestore.addOnFailureListener(this, exception ->
+                            Toast.makeText(this, R.string.toast_firestore_desparasitacion_pendiente, Toast.LENGTH_LONG).show());
                 }
 
                 Toast.makeText(this, R.string.toast_desparasitacion_registrada, Toast.LENGTH_SHORT).show();

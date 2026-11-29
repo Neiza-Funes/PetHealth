@@ -8,9 +8,9 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 35
+## Estado del Avance 37
 
-El Avance 35 incorpora la **sincronización de vacunas con Cloud Firestore**, manteniendo SQLite como almacenamiento local principal.
+El Avance 37 completa la **sincronización de los datos principales de PetHealth con Cloud Firestore**, manteniendo SQLite como almacenamiento local principal.
 
 La arquitectura actual queda así:
 
@@ -23,15 +23,16 @@ Cloud Firestore
 usuarios/{firebase_uid}
         ↓
 mascotas/{mascota_id}
-        ↓
-vacunas/{vacuna_id}
+        ├── vacunas/{vacuna_id}
+        ├── controles/{control_id}
+        └── desparasitaciones/{desparasitacion_id}
 ```
 
-En paralelo, SQLite conserva la estructura local `usuarios → mascotas → vacunas`. Cada vacuna utiliza el mismo `vacuna_id` generado por SQLite como ID de documento Firestore, evitando IDs aleatorios y duplicados.
+En paralelo, SQLite conserva la estructura local `usuarios → mascotas → vacunas / controles / desparasitaciones`. Cada registro remoto utiliza el mismo ID generado por SQLite como ID de documento Firestore, evitando IDs aleatorios y duplicados.
 
-Registrar, editar y eliminar una vacuna continúa modificando primero SQLite. Solo después de una operación local correcta se solicita la operación equivalente en Firestore. Si una vacuna cambia de mascota durante la edición, el documento remoto se mueve desde la ruta anterior hacia la nueva manteniendo el mismo ID. Vacunas creadas en avances anteriores pueden sincronizarse progresivamente al abrir el listado.
+Las operaciones continúan modificando primero SQLite. Firestore actúa como sincronización complementaria y los registros locales pueden completarse progresivamente cuando exista una sesión Firebase válida.
 
-`VERSION_BD` permanece en 7. Los controles médicos, desparasitaciones y fotografías continúan exclusivamente locales. No se incorpora Firebase Storage ni Realtime Database.
+`VERSION_BD` permanece en 7. Las fotografías continúan exclusivamente locales mediante `foto_path`. No se incorpora Firebase Storage ni Realtime Database.
 
 ## Objetivo
 
@@ -51,7 +52,7 @@ Actualmente PetHealth permite:
 - agregar una fotografía de la mascota utilizando la cámara;
 - registrar, visualizar y editar controles;
 - registrar, visualizar y editar vacunas;
-- registrar y visualizar desparasitaciones;
+- registrar, visualizar y eliminar desparasitaciones;
 - guardar la información de forma local utilizando SQLite.
 
 ## Tecnologías utilizadas
@@ -69,7 +70,7 @@ Actualmente PetHealth permite:
 - Hash de contraseñas mediante `PasswordUtils`
 - Configuración de Firebase mediante Google Services y Firebase Android BoM
 - Firebase Authentication utilizada en el registro e inicio de sesión
-- Cloud Firestore utilizado para el perfil básico del usuario, mascotas, vacunas y controles médicos
+- Cloud Firestore utilizado para el perfil básico del usuario, mascotas, vacunas, controles médicos y desparasitaciones
 
 ## Requisitos
 
@@ -147,7 +148,7 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Integración Firebase del Avance 36
+## Integración Firebase del Avance 37
 
 PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9`. Firebase Authentication administra la identidad remota y `firebase_uid` mantiene el vínculo entre esa cuenta y el usuario local.
 
@@ -158,25 +159,28 @@ usuarios/{firebase_uid}
 usuarios/{firebase_uid}/mascotas/{mascota_id}
 ```
 
-Las vacunas continúan sincronizándose bajo cada mascota:
+Las vacunas y los controles médicos continúan sincronizándose bajo cada mascota:
 
 ```text
 usuarios/{firebase_uid}/mascotas/{mascota_id}/vacunas/{vacuna_id}
-```
-
-El Avance 36 agrega los controles médicos bajo la misma mascota:
-
-```text
 usuarios/{firebase_uid}/mascotas/{mascota_id}/controles/{control_id}
 ```
 
-Cada control utiliza su ID SQLite como ID del documento y sincroniza únicamente `id`, `mascota_id`, `tipo`, `fecha`, `estado`, `observacion` y `ultima_actualizacion`. SQLite sigue siendo la fuente principal para CRUD e interfaz. La sincronización remota se solicita después de una operación local correcta y `ControlesActivity` permite completar progresivamente documentos faltantes sin depender de Internet para mostrar la información local.
+El Avance 37 agrega las desparasitaciones bajo la misma mascota:
 
-Si un control cambia de mascota, Firestore elimina la ruta anterior y escribe la nueva mediante un batch, conservando el mismo `control_id`. Al eliminar una mascota, `MascotaFirestoreHelper` elimina primero sus vacunas y controles remotos para evitar subcolecciones huérfanas antes de borrar el documento de la mascota.
+```text
+usuarios/{firebase_uid}/mascotas/{mascota_id}/desparasitaciones/{desparasitacion_id}
+```
 
-Las reglas propuestas se encuentran en `docs/firebase/firestore_rules_avance36.txt` y restringen el acceso al perfil, mascotas, vacunas y controles al Firebase UID autenticado.
+Cada desparasitación utiliza su ID SQLite como ID del documento y sincroniza únicamente `id`, `mascota_id`, `producto`, `fecha`, `proxima_fecha`, `observacion` y `ultima_actualizacion`. `mascotaNombre` continúa utilizándose solo para la interfaz local y no se guarda en Firestore.
 
-`VERSION_BD` permanece en 7. Las desparasitaciones y fotografías todavía no se sincronizan. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 37: sincronización de desparasitaciones con Cloud Firestore**.
+SQLite sigue siendo la fuente principal para registrar, listar y eliminar desparasitaciones. `DesparasitacionActivity` permite completar progresivamente documentos remotos faltantes sin depender de Internet para mostrar la información local. PetHealth no incorpora una pantalla de edición para desparasitaciones, por lo que este avance no inventa esa funcionalidad.
+
+Al eliminar una mascota, `MascotaFirestoreHelper` elimina primero sus vacunas, controles y desparasitaciones remotas para evitar subcolecciones huérfanas antes de borrar el documento de la mascota.
+
+Las reglas propuestas se encuentran en `docs/firebase/firestore_rules_avance37.txt` y restringen el acceso al perfil, mascotas, vacunas, controles y desparasitaciones al Firebase UID autenticado.
+
+`VERSION_BD` permanece en 7. Las fotografías continúan siendo locales mediante `foto_path`. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 38: estabilización, validación final, reglas y documentación de PetHealth**.
 
 ## Instalación
 
