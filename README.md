@@ -8,9 +8,9 @@ La idea del proyecto es poder guardar en un solo lugar información importante d
 
 El proyecto se ha ido desarrollando de manera progresiva durante la asignatura de Programación Android, agregando nuevas funciones y mejorando su organización a medida que avanza el semestre.
 
-## Estado del Avance 37
+## Estado del Avance 38
 
-El Avance 37 completa la **sincronización de los datos principales de PetHealth con Cloud Firestore**, manteniendo SQLite como almacenamiento local principal.
+El Avance 38 realiza una **estabilización y auditoría técnica general de PetHealth** sobre la arquitectura ya completada en el Avance 37. SQLite continúa siendo el almacenamiento local principal y Cloud Firestore mantiene su función de sincronización complementaria.
 
 La arquitectura actual queda así:
 
@@ -148,7 +148,7 @@ El modelo muestra la estructura principal utilizada para organizar la informaci�
 
 El proyecto actual también incorpora el registro de desparasitaciones asociado a cada mascota.
 
-## Integración Firebase del Avance 37
+## Integración Firebase y estabilización del Avance 38
 
 PetHealth continúa utilizando el proyecto Firebase definitivo `pethealth-c81a9`. Firebase Authentication administra la identidad remota y `firebase_uid` mantiene el vínculo entre esa cuenta y el usuario local.
 
@@ -166,7 +166,7 @@ usuarios/{firebase_uid}/mascotas/{mascota_id}/vacunas/{vacuna_id}
 usuarios/{firebase_uid}/mascotas/{mascota_id}/controles/{control_id}
 ```
 
-El Avance 37 agrega las desparasitaciones bajo la misma mascota:
+Las desparasitaciones, incorporadas en el Avance 37, se mantienen bajo la misma mascota:
 
 ```text
 usuarios/{firebase_uid}/mascotas/{mascota_id}/desparasitaciones/{desparasitacion_id}
@@ -180,7 +180,9 @@ Al eliminar una mascota, `MascotaFirestoreHelper` elimina primero sus vacunas, c
 
 Las reglas propuestas se encuentran en `docs/firebase/firestore_rules_avance37.txt` y restringen el acceso al perfil, mascotas, vacunas, controles y desparasitaciones al Firebase UID autenticado.
 
-`VERSION_BD` permanece en 7. Las fotografías continúan siendo locales mediante `foto_path`. No se incorpora Firebase Storage ni Realtime Database. El siguiente avance previsto es el **Avance 38: estabilización, validación final, reglas y documentación de PetHealth**.
+`VERSION_BD` permanece en 7. Las fotografías continúan siendo locales mediante `foto_path`. No se incorpora Firebase Storage ni Realtime Database. Durante el Avance 38 también se reforzó la coherencia entre la sesión local y Firebase UID al entrar a la aplicación, y se revisó el ciclo de vida de las pantallas que utilizan `ExecutorService`. El detalle de la auditoría se encuentra en `docs/AUDITORIA_AVANCE38.md`.
+
+El siguiente y último avance previsto es el **Avance 39: documentación, validación final y entrega definitiva de PetHealth**.
 
 ## Instalación
 

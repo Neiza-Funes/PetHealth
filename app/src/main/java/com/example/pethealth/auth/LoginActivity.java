@@ -55,12 +55,13 @@ public class LoginActivity extends Activity {
         sessionManager.migrarSesionAntiguaSiEsNecesario(databaseHelper);
 
         if (sessionManager.haySesionActiva() && sessionManager.obtenerUsuarioId() > 0) {
-            if (firebaseAuth.getCurrentUser() != null) {
+            if (sesionFirebaseCoincide()) {
                 abrirInicioYLimpiaPila();
                 return;
             }
 
             sessionManager.cerrarSesion();
+            firebaseAuth.signOut();
         }
 
         setContentView(R.layout.activity_login);
@@ -85,6 +86,20 @@ public class LoginActivity extends Activity {
         });
 
         btnIniciarSesion.setOnClickListener(v -> validarLogin());
+    }
+
+    private boolean sesionFirebaseCoincide() {
+        FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
+        if (firebaseUser == null || firebaseUser.getUid() == null
+                || firebaseUser.getUid().trim().isEmpty()) {
+            return false;
+        }
+
+        String firebaseUidLocal = databaseHelper.obtenerFirebaseUidUsuario(
+                sessionManager.obtenerUsuarioId()
+        );
+        return firebaseUidLocal != null
+                && firebaseUser.getUid().trim().equals(firebaseUidLocal.trim());
     }
 
     private void cambiarVisibilidadPassword() {

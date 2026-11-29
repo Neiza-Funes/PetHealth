@@ -93,6 +93,9 @@ public class ControlesActivity extends Activity {
                     ControlesActivity.this, databaseHelper, todosLosControles);
 
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 listaControles.clear();
                 listaControles.addAll(controles);
                 controlAdapter.notifyDataSetChanged();
@@ -135,6 +138,9 @@ public class ControlesActivity extends Activity {
                     : null;
 
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 if (!eliminado) {
                     Toast.makeText(this, R.string.toast_error_eliminar_control, Toast.LENGTH_SHORT).show();
                     return;

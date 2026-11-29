@@ -10,6 +10,7 @@ import com.example.pethealth.mascota.RegistrarMascotaActivity;
 import com.example.pethealth.vacuna.VacunasActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -36,7 +37,7 @@ public class InicioActivity extends Activity {
 
         if (!sessionManager.haySesionActiva()
                 || sessionManager.obtenerUsuarioId() <= 0
-                || firebaseAuth.getCurrentUser() == null) {
+                || !sesionFirebaseCoincide()) {
             sessionManager.cerrarSesion();
             firebaseAuth.signOut();
             abrirLoginYLimpiaPila();
@@ -82,6 +83,20 @@ public class InicioActivity extends Activity {
                 startActivity(new Intent(InicioActivity.this, DesparasitacionActivity.class)));
 
         btnCerrarSesion.setOnClickListener(v -> mostrarConfirmacionCerrarSesion());
+    }
+
+    private boolean sesionFirebaseCoincide() {
+        FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
+        if (firebaseUser == null || firebaseUser.getUid() == null
+                || firebaseUser.getUid().trim().isEmpty()) {
+            return false;
+        }
+
+        String firebaseUidLocal = databaseHelper.obtenerFirebaseUidUsuario(
+                sessionManager.obtenerUsuarioId()
+        );
+        return firebaseUidLocal != null
+                && firebaseUser.getUid().trim().equals(firebaseUidLocal.trim());
     }
 
     private void mostrarConfirmacionCerrarSesion() {

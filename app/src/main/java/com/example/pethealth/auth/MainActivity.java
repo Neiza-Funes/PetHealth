@@ -5,6 +5,7 @@ import com.example.pethealth.R;
 import com.example.pethealth.database.DatabaseHelper;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -23,12 +24,13 @@ public class MainActivity extends Activity {
         sessionManager.migrarSesionAntiguaSiEsNecesario(databaseHelper);
 
         if (sessionManager.haySesionActiva() && sessionManager.obtenerUsuarioId() > 0) {
-            if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+            if (sesionFirebaseCoincide(sessionManager, databaseHelper)) {
                 databaseHelper.close();
                 abrirInicioYLimpiaPila();
                 return;
             }
             sessionManager.cerrarSesion();
+            FirebaseAuth.getInstance().signOut();
         }
         databaseHelper.close();
 
@@ -42,6 +44,22 @@ public class MainActivity extends Activity {
             Intent intent = new Intent(MainActivity.this, LoginActivity.class);
             startActivity(intent);
         });
+    }
+
+    private boolean sesionFirebaseCoincide(
+            SessionManager sessionManager,
+            DatabaseHelper databaseHelper
+    ) {
+        FirebaseUser firebaseUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (firebaseUser == null || firebaseUser.getUid() == null
+                || firebaseUser.getUid().trim().isEmpty()) {
+            return false;
+        }
+
+        long usuarioId = sessionManager.obtenerUsuarioId();
+        String firebaseUidLocal = databaseHelper.obtenerFirebaseUidUsuario(usuarioId);
+        return firebaseUidLocal != null
+                && firebaseUser.getUid().trim().equals(firebaseUidLocal.trim());
     }
 
     private void abrirInicioYLimpiaPila() {
