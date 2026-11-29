@@ -365,5 +365,6 @@
     <string name="toast_firestore_perfil_pendiente">La cuenta funciona correctamente. El perfil en la nube se completará cuando haya conexión.</string>
     <string name="toast_firestore_mascota_pendiente">La mascota quedó guardada localmente. La sincronización en la nube se completará cuando haya conexión.</string>
     <string name="toast_firestore_vacuna_pendiente">La vacuna quedó guardada localmente. La sincronización en la nube se completará cuando haya conexión.</string>
+    <string name="toast_firestore_control_pendiente">El control quedó guardado localmente. La sincronización en la nube se completará cuando haya conexión.</string>
 
 </resources>

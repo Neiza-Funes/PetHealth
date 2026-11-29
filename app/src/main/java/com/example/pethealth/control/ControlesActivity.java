@@ -88,6 +88,9 @@ public class ControlesActivity extends Activity {
         // Ejecución en segundo plano para no congelar el hilo principal
         executorService.execute(() -> {
             List<Control> controles = databaseHelper.obtenerProximosControles();
+            List<Control> todosLosControles = databaseHelper.obtenerControles();
+            ControlFirestoreHelper.sincronizarControlesLocales(
+                    ControlesActivity.this, databaseHelper, todosLosControles);
 
             mainHandler.post(() -> {
                 listaControles.clear();
@@ -124,12 +127,22 @@ public class ControlesActivity extends Activity {
 
     private void eliminarControl(long controlId) {
         executorService.execute(() -> {
-            boolean eliminado = databaseHelper.eliminarControl(controlId);
+            Control control = databaseHelper.obtenerControlPorId(controlId);
+            boolean eliminado = control != null && databaseHelper.eliminarControl(controlId);
+            com.google.android.gms.tasks.Task<Void> eliminacionFirestore = eliminado
+                    ? ControlFirestoreHelper.eliminarControl(
+                            ControlesActivity.this, databaseHelper, control.getMascotaId(), control.getId())
+                    : null;
 
             mainHandler.post(() -> {
                 if (!eliminado) {
                     Toast.makeText(this, R.string.toast_error_eliminar_control, Toast.LENGTH_SHORT).show();
                     return;
+                }
+
+                if (eliminacionFirestore != null) {
+                    eliminacionFirestore.addOnFailureListener(this, exception ->
+                            Toast.makeText(this, R.string.toast_firestore_control_pendiente, Toast.LENGTH_LONG).show());
                 }
 
                 Toast.makeText(this, R.string.toast_control_eliminado, Toast.LENGTH_SHORT).show();

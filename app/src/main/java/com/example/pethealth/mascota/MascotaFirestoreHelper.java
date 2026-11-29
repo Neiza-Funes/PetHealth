@@ -92,7 +92,7 @@ public final class MascotaFirestoreHelper {
     }
 
     /**
-     * Elimina las vacunas remotas de la mascota y luego su documento Firestore.
+     * Elimina vacunas y controles remotos antes de borrar el documento de la mascota.
      * Firestore no elimina subcolecciones automáticamente al borrar el documento padre.
      */
     public static Task<Void> eliminarMascota(
@@ -132,6 +132,34 @@ public final class MascotaFirestoreHelper {
                             throw exception;
                         }
                         throw new IllegalStateException("No fue posible eliminar las vacunas remotas.");
+                    }
+                    return mascotaRef.collection("controles").get();
+                })
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) {
+                        Exception exception = task.getException();
+                        if (exception != null) {
+                            throw exception;
+                        }
+                        throw new IllegalStateException("No fue posible consultar los controles remotos.");
+                    }
+
+                    QuerySnapshot snapshot = task.getResult();
+                    List<Task<?>> eliminaciones = new ArrayList<>();
+                    if (snapshot != null) {
+                        for (QueryDocumentSnapshot documento : snapshot) {
+                            eliminaciones.add(documento.getReference().delete());
+                        }
+                    }
+                    return Tasks.whenAll(eliminaciones);
+                })
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) {
+                        Exception exception = task.getException();
+                        if (exception != null) {
+                            throw exception;
+                        }
+                        throw new IllegalStateException("No fue posible eliminar los controles remotos.");
                     }
                     return mascotaRef.delete();
                 });
